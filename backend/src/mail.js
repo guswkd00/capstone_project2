@@ -1,5 +1,11 @@
 function settings() {
-  const key = process.env.BREVO_API_KEY;
+  const provider = process.env.RESEND_API_KEY
+    ? "resend"
+    : "brevo";
+
+  const key = provider === "resend"
+    ? process.env.RESEND_API_KEY
+    : process.env.BREVO_API_KEY;
   const from = process.env.EMAIL_FROM;
   const base = process.env.APP_PUBLIC_URL;
 
@@ -29,6 +35,7 @@ function settings() {
     }
 
     return {
+      provider,
       key,
       from,
       origin: url.origin,
@@ -59,29 +66,53 @@ async function sendEmail(email, name, subject, text) {
     throw new Error("Email delivery is not configured.");
   }
 
-  const response = await fetch(
-    "https://api.brevo.com/v3/smtp/email",
-    {
-      method: "POST",
-      headers: {
-        "api-key": config.key,
-        "Content-Type": "application/json",
-        accept: "application/json",
-      },
-      signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({
+  const senderName = (
+    process.env.EMAIL_FROM_NAME ||
+    "ShopeeFood Delivery DSS"
+  ).replace(/[\r\n<>"]/g, "").trim();
+
+  const isResend = config.provider === "resend";
+
+  const endpoint = isResend
+    ? "https://api.resend.com/emails"
+    : "https://api.brevo.com/v3/smtp/email";
+
+  const headers = {
+    "Content-Type": "application/json",
+    accept: "application/json",
+  };
+
+  if (isResend) {
+    headers.Authorization = `Bearer ${config.key}`;
+  } else {
+    headers["api-key"] = config.key;
+  }
+
+  const payload = isResend
+    ? {
+        from: `${senderName} <${config.from}>`,
+        to: [email],
+        subject,
+        text,
+      }
+    : {
         sender: {
           email: config.from,
-          name:
-            process.env.EMAIL_FROM_NAME ||
-            "ShopeeFood Delivery DSS",
+          name: senderName,
         },
         to: [{ email, name }],
         subject,
         textContent: text,
-      }),
-    }
-  );
+      };
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify(payload),
+  });
+
+  await response.arrayBuffer();
 
   if (!response.ok) {
     const error = new Error(
@@ -91,10 +122,7 @@ async function sendEmail(email, name, subject, text) {
     error.code = `MAIL_HTTP_${response.status}`;
     throw error;
   }
-
-  await response.arrayBuffer();
 }
-
 function notify(user, kind, ip) {
   if (!emailEnabled()) return;
 
