@@ -7,7 +7,8 @@
     const status = document.getElementById("gps-status-text");
 
     if (!start || !stop || !status) return;
-        status.dataset.gpsState = "off";
+
+    status.dataset.gpsState = "off";
 
     let sharingToken = null;
     let watch = null;
@@ -17,8 +18,15 @@
     let controller = null;
     let lastPosition = 0;
 
+    function setStatus(state, message) {
+      status.dataset.gpsState = state;
+      status.textContent = message;
+    }
+
     async function stopOnServer(token) {
       if (!token) return;
+
+      const stopGeneration = generation;
 
       try {
         const response = await fetch(
@@ -42,21 +50,29 @@
             "Server stop was not confirmed."
           );
         }
-        } catch {
-        if (sharingToken === null) {
-          status.textContent =
+      } catch {
+        if (
+          generation === stopGeneration &&
+          sharingToken === null &&
+          status.dataset.gpsState === "off"
+        ) {
+          setStatus(
+            "off",
             "GPS stopped on this device. " +
-            "Server stop could not be confirmed; " +
-            "the live marker will expire automatically.";
+              "Server stop could not be confirmed; " +
+              "the live marker will expire automatically."
+          );
         }
       }
+    }
 
     function end() {
       generation++;
-      status.dataset.gpsState = "off";
 
       const token = sharingToken;
       sharingToken = null;
+
+      status.dataset.gpsState = "off";
 
       void stopOnServer(token);
 
@@ -66,13 +82,18 @@
 
       watch = null;
       lastPosition = 0;
+      lastSent = 0;
+
       controller?.abort();
+      controller = null;
 
       start.disabled = false;
       stop.disabled = true;
     }
 
-    function failure(error) {
+    function failure(error, session) {
+      if (session !== generation) return;
+
       const labels = {
         1:
           "Location permission denied. " +
@@ -85,29 +106,31 @@
           "Waiting for a new reading.",
       };
 
-      status.textContent =
+      const message =
         labels[error.code] ||
         error.message ||
         "GPS is unavailable.";
 
-            if (error.code === 1) {
+      if (error.code === 1) {
         end();
-        status.dataset.gpsState = "error";
+        setStatus("error", message);
+        return;
       }
+
+      setStatus("stale", message);
     }
 
     start.addEventListener("click", async () => {
-      if (watch !== null) return;
+      if (watch !== null || start.disabled) return;
 
       if (
         !window.isSecureContext ||
         !navigator.geolocation
       ) {
-              status.dataset.gpsState =
-        error.code === 1 ? "error" : "stale";
-        status.dataset.gpsState = "error";
-        status.textContent =
-          "GPS requires HTTPS and a supported browser.";
+        setStatus(
+          "error",
+          "GPS requires HTTPS and a supported browser."
+        );
         return;
       }
 
@@ -115,10 +138,12 @@
 
       start.disabled = true;
       stop.disabled = false;
-      
-      status.dataset.gpsState = "connecting";
-      status.textContent =
-        "Waiting for GPS permission and a current position...";
+      lastPosition = 0;
+
+      setStatus(
+        "connecting",
+        "Waiting for GPS permission and a current position..."
+      );
 
       try {
         const response = await fetch(
@@ -135,13 +160,13 @@
           }
         );
 
-        const data = await response.json().catch(() => ({}));
+        const data =
+          (await response.json().catch(() => null)) || {};
 
         if (
           !response.ok ||
-          !/^[a-f0-9]{64}$/.test(
-            data.sharing_token || ""
-          )
+          typeof data.sharing_token !== "string" ||
+          !/^[a-f0-9]{64}$/.test(data.sharing_token)
         ) {
           throw new Error(
             data.message || "Unable to enable sharing."
@@ -158,8 +183,10 @@
       } catch (error) {
         if (session === generation) {
           end();
-          status.dataset.gpsState = "error";
-          status.textContent = error.message;
+          setStatus(
+            "error",
+            error.message || "Unable to enable sharing."
+          );
         }
 
         return;
@@ -170,12 +197,14 @@
           if (session !== generation || busy) return;
 
           if (
+            !Number.isFinite(position.timestamp) ||
             Date.now() - position.timestamp > 60000
           ) {
-            status.dataset.gpsState = "stale";
-            status.textContent =
+            setStatus(
+              "stale",
               "GPS reading is stale. " +
-              "Waiting for a current position.";
+                "Waiting for a current position."
+            );
             return;
           }
 
@@ -185,10 +214,12 @@
 
           busy = true;
           lastSent = Date.now();
-          controller = new AbortController();
+
+          const requestController = new AbortController();
+          controller = requestController;
 
           const timeout = setTimeout(
-            () => controller?.abort(),
+            () => requestController.abort(),
             12000
           );
 
@@ -200,7 +231,7 @@
                 headers: {
                   "Content-Type": "application/json",
                 },
-                signal: controller.signal,
+                signal: requestController.signal,
                 body: JSON.stringify({
                   latitude: position.coords.latitude,
                   longitude: position.coords.longitude,
@@ -211,25 +242,29 @@
               }
             );
 
-            const data = await response.json().catch(() => ({}));
+            const data =
+              (await response.json().catch(() => null)) || {};
 
             if (session !== generation) return;
 
-                       if (response.status === 401) {
+            if (response.status === 401) {
               end();
-              status.dataset.gpsState = "error";
-              status.textContent =
-                "Session ended. Please sign in again.";
+
+              setStatus(
+                "error",
+                "Session ended. Please sign in again."
+              );
               return;
             }
 
             if (response.status === 403) {
               end();
-              
-              status.dataset.gpsState = "error";
-              status.textContent =
+
+              setStatus(
+                "error",
                 data.message ||
-                "GPS sharing session ended. Start Share GPS again.";
+                  "GPS sharing session ended. Start Share GPS again."
+              );
               return;
             }
 
@@ -238,40 +273,51 @@
                 data.message || "Unable to save GPS."
               );
             }
-            
-            status.dataset.gpsState = "live";
-            status.textContent =
+
+            const updatedAt = new Date(data.updated_at);
+
+            if (!Number.isFinite(updatedAt.getTime())) {
+              throw new Error("Invalid GPS save response.");
+            }
+
+            setStatus(
+              "live",
               "GPS saved: " +
-              `${position.coords.latitude.toFixed(5)}, ` +
-              `${position.coords.longitude.toFixed(5)} · ` +
-              `±${Math.round(position.coords.accuracy)} m · ` +
-              new Date(data.updated_at).toLocaleTimeString();
+                `${position.coords.latitude.toFixed(5)}, ` +
+                `${position.coords.longitude.toFixed(5)} · ` +
+                `±${Math.round(position.coords.accuracy)} m · ` +
+                updatedAt.toLocaleTimeString()
+            );
 
             document.dispatchEvent(
-              new CustomEvent(
-                "driver:location-updated",
-                {
-                  detail: {
-                    latitude: position.coords.latitude,
-                    longitude: position.coords.longitude,
-                    accuracy_m: position.coords.accuracy,
-                    captured_at: position.timestamp,
-                  },
-                }
-              )
+              new CustomEvent("driver:location-updated", {
+                detail: {
+                  latitude: position.coords.latitude,
+                  longitude: position.coords.longitude,
+                  accuracy_m: position.coords.accuracy,
+                  captured_at: position.timestamp,
+                },
+              })
             );
           } catch (error) {
             if (session === generation) {
-              status.textContent =
-                `${error.message}. ` +
-                "Will retry on the next GPS update.";
+              setStatus(
+                "error",
+                `${error.message || "Unable to save GPS"}. ` +
+                  "Will retry on the next GPS update."
+              );
             }
           } finally {
             clearTimeout(timeout);
+
+            if (controller === requestController) {
+              controller = null;
+            }
+
             busy = false;
           }
         },
-        failure,
+        error => failure(error, session),
         {
           enableHighAccuracy: true,
           maximumAge: 10000,
@@ -283,27 +329,34 @@
     stop.addEventListener("click", () => {
       end();
 
-      status.textContent =
+      setStatus(
+        "off",
         "Sharing stopped. The last saved position " +
-        "is retained; it is not live GPS.";
+          "is retained; it is not live GPS."
+      );
     });
 
-    const freshness = setInterval(() => {
+    setInterval(() => {
       if (
         watch !== null &&
         lastPosition &&
         Date.now() - lastPosition > 60000
       ) {
-        status.dataset.gpsState = "stale";
-        status.textContent =
+        setStatus(
+          "stale",
           "GPS position is stale. " +
-          "Waiting for a new reading.";
+            "Waiting for a new reading."
+        );
       }
     }, 15000);
 
     window.addEventListener("pagehide", () => {
       end();
-      clearInterval(freshness);
+
+      setStatus(
+        "off",
+        "Sharing stopped. Start Share GPS to resume."
+      );
     });
   }
 
