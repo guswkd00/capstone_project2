@@ -1328,6 +1328,7 @@ main.df-driver-main {
   border-radius: 9px;
   margin: 0 0 12px;
   font-size: 11px;
+}
   /* === Polish & Bugfixes for Driver Mobile UI === */
 
 /* 1. Fix xung đột hover màu cam từ driver-workspace.css trên delivery-tabs */
@@ -1494,7 +1495,6 @@ main.df-driver-main {
   0% { box-shadow: 0 0 0 0 rgba(238, 77, 45, 0.55); }
   70% { box-shadow: 0 0 0 7px rgba(238, 77, 45, 0); }
   100% { box-shadow: 0 0 0 0 rgba(238, 77, 45, 0); }
-}
 }
 
 #route-panel li > small {
