@@ -62,6 +62,7 @@
       }
 
       watch = null;
+      lastPosition = 0;
       controller?.abort();
 
       start.disabled = false;
@@ -126,7 +127,7 @@
           }
         );
 
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
 
         if (
           !response.ok ||
@@ -200,18 +201,24 @@
               }
             );
 
-            const data = await response.json();
+            const data = await response.json().catch(() => ({}));
 
             if (session !== generation) return;
 
-            if (
-              response.status === 401 ||
-              response.status === 403
-            ) {
+                       if (response.status === 401) {
               end();
 
               status.textContent =
                 "Session ended. Please sign in again.";
+              return;
+            }
+
+            if (response.status === 403) {
+              end();
+
+              status.textContent =
+                data.message ||
+                "GPS sharing session ended. Start Share GPS again.";
               return;
             }
 
