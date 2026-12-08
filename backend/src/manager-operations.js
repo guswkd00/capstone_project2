@@ -276,8 +276,15 @@ function createManagerOperationsRouter(db) {
 
           ORDER BY d.id
         `,
-        [ttl]
+                [ttl]
       );
+
+      const [[clock]] = await db.query(`
+        SELECT DATE_FORMAT(
+          UTC_TIMESTAMP(),
+          '%Y-%m-%dT%H:%i:%sZ'
+        ) AS server_time
+      `);
 
       return res.json({
         data: rows.map(driver => ({
@@ -286,7 +293,7 @@ function createManagerOperationsRouter(db) {
           on_duty: driver.status === "available",
         })),
 
-        server_time: new Date().toISOString(),
+        server_time: clock.server_time,
 
         freshness_seconds: ttl,
 
