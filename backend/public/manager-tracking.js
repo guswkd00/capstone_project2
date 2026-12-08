@@ -74,21 +74,38 @@
           }
         );
 
-        const result = await response.json();
+        const result = await response.json().catch(() => null);
 
-        if (!response.ok) {
+                if (!response.ok) {
           throw new Error(
-            result.message || "Tracking unavailable."
+            result?.message || "Tracking unavailable."
           );
+        }
+
+        const nextServerTime = Date.parse(
+          result?.server_time
+        );
+
+        const nextTtl = result?.freshness_seconds;
+
+        if (
+          !result ||
+          !Array.isArray(result.data) ||
+          !Number.isFinite(nextServerTime) ||
+          !Number.isInteger(nextTtl) ||
+          nextTtl < 15 ||
+          nextTtl > 300
+        ) {
+          throw new Error("Invalid tracking response.");
         }
 
         if (!running || generation !== epoch) {
           return;
         }
 
-        serverTime = Date.parse(result.server_time);
+        serverTime = nextServerTime;
         receivedAt = performance.now();
-        ttl = result.freshness_seconds;
+        ttl = nextTtl;
 
         const ids = new Set();
 
