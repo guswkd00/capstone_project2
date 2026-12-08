@@ -173,7 +173,7 @@
       </div>
 
       <p id="map-notice" role="status">
-        Map preview · HCMC default location
+        Map preview · Hanoi default location
       </p>
     `;
 
@@ -296,7 +296,7 @@
     let fitKey = "";
     let tileErrors = 0;
 
-    const fallback = [10.7769, 106.7009];
+    const fallback = [21.0285, 105.8542];
 
     if (window.L) {
       map = L.map("driver-live-map", {
@@ -430,7 +430,7 @@
         ? "Driver GPS"
         : storedPosition
           ? "Last stored driver location"
-          : "HCMC preview location";
+          : "Hanoi preview location";
 
       driverMarker = L.marker(current, {
         icon: L.divIcon({
@@ -517,7 +517,7 @@
           ? "Live GPS"
           : storedPosition
             ? "Stored driver position"
-            : "HCMC preview";
+            : "Hanoi preview";
 
         $("map-notice").textContent =
           `${positionLabel} · Route is a straight-line estimate`;
@@ -637,10 +637,24 @@
           )
         );
       } else {
+                const phaseNames = {
+          assigned: "Awaiting Start",
+          to_restaurant: "To Restaurant",
+          at_restaurant: "At Restaurant",
+          to_customer: "Delivering",
+          completed: "Completed",
+          failed: "Failed",
+          cancelled: "Cancelled",
+        };
+
         const strip = make("div", "order-top-strip");
 
         strip.append(
-          make("span", "delivery-tag", "Delivery"),
+          make(
+            "span",
+            `delivery-tag phase-${order.phase || order.status}`,
+            phaseNames[order.phase] || "Delivery"
+          ),
           make(
             "span",
             "",
@@ -654,7 +668,6 @@
             money(order.delivery_fee)
           )
         );
-
         if (pointsPerDelivery != null) {
           strip.append(
             make(
@@ -666,6 +679,32 @@
         }
 
         summary.append(strip);
+                if (["assigned", "delivering"].includes(order.status)) {
+          const steps = [
+            ["assigned", "Assigned"],
+            ["to_restaurant", "To shop"],
+            ["at_restaurant", "Pickup"],
+            ["to_customer", "Deliver"],
+          ];
+          const currentIndex = Math.max(
+            0,
+            steps.findIndex(([key]) => key === order.phase)
+          );
+          const stepper = make("ol", "mobile-stepper");
+          stepper.setAttribute("aria-label", "Delivery progress");
+
+          steps.forEach(([, label], index) => {
+            const state =
+              index < currentIndex
+                ? "done"
+                : index === currentIndex
+                  ? "current"
+                  : "";
+            stepper.append(make("li", state, label));
+          });
+
+          summary.append(stepper);
+        }
 
         const meta = make("div", "order-meta");
 
@@ -921,9 +960,11 @@
         paintMap();
       }
 
-      if (
+ if (
         !sharing &&
-        /denied|requires HTTPS|Session ended/.test(text)
+        /denied|requires HTTPS|Session ended|Unable to enable|could not be confirmed/.test(
+          text
+        )
       ) {
         $("map-notice").textContent =
           `${text.trim()} Showing stored/default location.`;
@@ -956,7 +997,7 @@
         $("map-notice").textContent = stored
           ? "Centered on last stored position · " +
             "turn on Share GPS for live updates"
-          : "HCMC preview · turn on Share GPS to locate yourself";
+          : "Hanoi preview · turn on Share GPS to locate yourself";
       }
     };
 
