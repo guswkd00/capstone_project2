@@ -7,6 +7,7 @@
     const status = document.getElementById("gps-status-text");
 
     if (!start || !stop || !status) return;
+        status.dataset.gpsState = "off";
 
     let sharingToken = null;
     let watch = null;
@@ -41,16 +42,18 @@
             "Server stop was not confirmed."
           );
         }
-      } catch {
-        status.textContent =
-          "GPS stopped on this device. " +
-          "Server stop could not be confirmed; " +
-          "the live marker will expire automatically.";
+        } catch {
+        if (sharingToken === null) {
+          status.textContent =
+            "GPS stopped on this device. " +
+            "Server stop could not be confirmed; " +
+            "the live marker will expire automatically.";
+        }
       }
-    }
 
     function end() {
       generation++;
+      status.dataset.gpsState = "off";
 
       const token = sharingToken;
       sharingToken = null;
@@ -87,8 +90,9 @@
         error.message ||
         "GPS is unavailable.";
 
-      if (error.code === 1) {
+            if (error.code === 1) {
         end();
+        status.dataset.gpsState = "error";
       }
     }
 
@@ -99,6 +103,9 @@
         !window.isSecureContext ||
         !navigator.geolocation
       ) {
+              status.dataset.gpsState =
+        error.code === 1 ? "error" : "stale";
+        status.dataset.gpsState = "error";
         status.textContent =
           "GPS requires HTTPS and a supported browser.";
         return;
@@ -108,7 +115,8 @@
 
       start.disabled = true;
       stop.disabled = false;
-
+      
+      status.dataset.gpsState = "connecting";
       status.textContent =
         "Waiting for GPS permission and a current position...";
 
@@ -150,6 +158,7 @@
       } catch (error) {
         if (session === generation) {
           end();
+          status.dataset.gpsState = "error";
           status.textContent = error.message;
         }
 
@@ -163,6 +172,7 @@
           if (
             Date.now() - position.timestamp > 60000
           ) {
+            status.dataset.gpsState = "stale";
             status.textContent =
               "GPS reading is stale. " +
               "Waiting for a current position.";
@@ -207,7 +217,7 @@
 
                        if (response.status === 401) {
               end();
-
+              status.dataset.gpsState = "error";
               status.textContent =
                 "Session ended. Please sign in again.";
               return;
@@ -215,7 +225,8 @@
 
             if (response.status === 403) {
               end();
-
+              
+              status.dataset.gpsState = "error";
               status.textContent =
                 data.message ||
                 "GPS sharing session ended. Start Share GPS again.";
@@ -227,7 +238,8 @@
                 data.message || "Unable to save GPS."
               );
             }
-
+            
+            status.dataset.gpsState = "live";
             status.textContent =
               "GPS saved: " +
               `${position.coords.latitude.toFixed(5)}, ` +
@@ -282,6 +294,7 @@
         lastPosition &&
         Date.now() - lastPosition > 60000
       ) {
+        status.dataset.gpsState = "stale";
         status.textContent =
           "GPS position is stale. " +
           "Waiting for a new reading.";
