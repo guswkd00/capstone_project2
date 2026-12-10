@@ -310,7 +310,12 @@ router.post(
         [req.user.token_hash]
       );
 
-      res.clearCookie("fleet_session", { path: "/" });
+           res.clearCookie("fleet_session", {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.COOKIE_SECURE === "1",
+        path: "/",
+      });
       return res.json({ message: "Signed out successfully." });
     } catch (error) {
       console.error("Logout failed:", error.code || error.name);
