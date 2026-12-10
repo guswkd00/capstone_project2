@@ -54,13 +54,16 @@
         12
       );
 
-      L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            L.tileLayer(
+        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
         {
-          maxZoom: 19,
+          subdomains: "abc",
+          maxZoom: 20,
           attribution:
             '&copy; <a href="https://www.openstreetmap.org/copyright">' +
-            "OpenStreetMap</a> contributors",
+            "OpenStreetMap</a> contributors · " +
+            'Tiles hosted by <a href="https://www.openstreetmap.fr/">' +
+            "OpenStreetMap France</a>",
         }
       ).addTo(map);
 
