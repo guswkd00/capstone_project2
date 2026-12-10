@@ -305,12 +305,12 @@
       }).setView(fallback, 14);
 
       L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
         {
-          maxZoom: 19,
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">' +
-            "OpenStreetMap</a>",
+            subdomains: "abc",
+         maxZoom: 20,
+         attribution:
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Tiles hosted by <a href="https://www.openstreetmap.fr/">OpenStreetMap France</a>',
         }
       )
         .on("tileerror", () => {
