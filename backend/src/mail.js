@@ -90,7 +90,9 @@ async function sendEmail(email, name, subject, text) {
 
   const payload = isResend
     ? {
-        from: `${senderName} <${config.from}>`,
+        from: senderName
+          ? `${senderName} <${config.from}>`
+          : config.from,
         to: [email],
         subject,
         text,
@@ -269,11 +271,12 @@ async function notifyLogin(user, request = {}) {
   // A normalized address receives only one email per event.
   const recipients = new Map();
 
-  if (validEmail(user.email || "")) {
-    recipients.set(
-      user.email.trim().toLowerCase(),
-      user.full_name
-    );
+    const userEmail = typeof user.email === "string"
+    ? user.email.trim().toLowerCase()
+    : "";
+
+  if (validEmail(userEmail)) {
+    recipients.set(userEmail, user.full_name);
   }
 
   if (validEmail(managerEmail)) {
