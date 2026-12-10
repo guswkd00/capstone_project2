@@ -294,3 +294,27 @@ Record actual results after running the checks.
 
 Do not automatically merge, deploy to Render or migrate
 the operational database.
+## Email provider configuration
+
+The application uses Resend when `RESEND_API_KEY` is non-empty.
+Otherwise, it uses `BREVO_API_KEY`. Delivery failures do not trigger
+an automatic fallback to the other provider.
+
+Both providers require:
+
+- `EMAIL_FROM`: sender email address.
+- `EMAIL_FROM_NAME`: optional sender display name.
+- `APP_PUBLIC_URL`: application origin, for example
+  `https://shopee-food.onrender.com`.
+- `MANAGER_LOGIN_EMAIL`: recipient of Manager login notifications.
+
+For Resend testing, set `EMAIL_FROM=onboarding@resend.dev`.
+This sender can deliver only to the email address associated with
+the Resend account. Sending to other recipients requires a verified
+domain owned by the project.
+
+Login notifications deduplicate normalized recipient addresses.
+A delivery failure is logged without blocking sign-in.
+
+Keep API keys in deployment environment variables.
+Never commit real credentials to the repository.
