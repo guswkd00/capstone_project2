@@ -11,7 +11,6 @@ function cleanText(value, fallback, maxLength) {
   if (typeof value !== "string" || !value.trim()) {
     return fallback;
   }
-
   return value.trim().slice(0, maxLength);
 }
 
@@ -110,6 +109,18 @@ function formatVnd(amount) {
   return `${Math.round(num).toLocaleString("vi-VN")} VND`;
 }
 
+// Chọn tài xế hợp lệ gần nhất (pickup_km nhỏ nhất, hòa thì lấy điểm DSS thấp nhất)
+function pickNearestEligible(candidates) {
+  const eligible = (candidates || []).filter(driver => driver.eligible === true);
+  if (!eligible.length) return null;
+
+  return [...eligible].sort((a, b) =>
+    (a.pickup_km ?? Infinity) - (b.pickup_km ?? Infinity) ||
+    (a.score ?? Infinity) - (b.score ?? Infinity) ||
+    Number(a.id ?? a.driver_id) - Number(b.id ?? b.driver_id)
+  )[0];
+}
+
 async function resolveRestaurant(connection, orderInput) {
   const requestedId = Number(orderInput?.restaurant_id);
   const requestedName = typeof orderInput?.restaurant_name === "string"
@@ -162,11 +173,7 @@ async function createOrderInDb(db, orderInput = {}, now = Date.now()) {
     const restaurant = await resolveRestaurant(connection, orderInput);
 
     const orderCode = normalizeOrderCode(orderInput.order_code, now);
-    const customerName = cleanText(
-      orderInput.customer_name,
-      "Khách hàng",
-      100
-    );
+    const customerName = cleanText(orderInput.customer_name, "Khách hàng", 100);
     const customerPhone = normalizePhone(orderInput.customer_phone);
     const deliveryAddress = cleanText(
       orderInput.delivery_address,
@@ -333,15 +340,9 @@ async function assignDriverInDb(
   try {
     await connection.beginTransaction();
 
-    await connection.query(
-      "SELECT id FROM drivers ORDER BY id FOR UPDATE"
-    );
-    await connection.query(
-      "SELECT id FROM vehicles ORDER BY id FOR UPDATE"
-    );
-    await connection.query(
-      "SELECT id FROM zones ORDER BY id FOR UPDATE"
-    );
+    await connection.query("SELECT id FROM drivers ORDER BY id FOR UPDATE");
+    await connection.query("SELECT id FROM vehicles ORDER BY id FOR UPDATE");
+    await connection.query("SELECT id FROM zones ORDER BY id FOR UPDATE");
 
     const [orders] = await connection.execute(
       `SELECT
@@ -375,10 +376,7 @@ async function assignDriverInDb(
     }
 
     if (order.status === "assigned" && !allowReassign) {
-      throw automationError(
-        409,
-        "This order is already assigned to a driver."
-      );
+      throw automationError(409, "This order is already assigned to a driver.");
     }
 
     if (Number(order.zone_active) !== 1) {
@@ -415,8 +413,9 @@ async function assignDriverInDb(
 
     const candidates = recommendDrivers(order, drivers, now);
     const recommended = candidates.find(driver => driver.eligible);
+    const nearest = pickNearestEligible(candidates);
 
-    if (!recommended) {
+    if (!recommended || !nearest) {
       throw automationError(
         409,
         "No eligible drivers are available for this order."
@@ -425,7 +424,7 @@ async function assignDriverInDb(
 
     const selected = driverId != null
       ? candidates.find(driver => Number(driver.id) === Number(driverId))
-      : recommended;
+      : nearest;
 
     if (!selected || !selected.eligible) {
       throw automationError(
@@ -451,7 +450,7 @@ async function assignDriverInDb(
       order.status === "assigned";
 
     const finalReason = isOverride
-      ? cleanText(reason, "AI automated dispatch override", 500)
+      ? cleanText(reason, "AI automated nearest-driver dispatch", 500)
       : "AI automated DSS recommendation";
 
     const estimatedDistance = Number(
@@ -596,8 +595,7 @@ async function executeAIAutomation({
 
   let actionType = typeof action.type === "string" ? action.type : "none";
 
-  // If manager has auto-execute enabled and AI suggested an eligible driver
-  // for an unassigned open order, automatically assign the top suggested driver.
+  // Khi bật auto_execute và AI gợi ý 1 hoặc nhiều tài xế cho đơn chưa gán -> tự động gán luôn
   if (
     actionType === "none" &&
     context?.order &&
@@ -654,15 +652,24 @@ async function executeAIAutomation({
         !["pending", "confirmed", "assigned"].includes(context.order.status) ||
         context.assignment_allowed !== true
       ) {
-        automation.status = "skipped";
-        automation.error = "Order is not open for assignment.";
         return null;
       }
+
+      // Nếu gợi ý nhiều tài xế mà không chỉ định đích danh -> chọn tài xế gần nhất hợp lệ
+      const suggestedPool = Array.isArray(validated?.suggestions) && validated.suggestions.length > 1
+        ? validated.suggestions.map(s =>
+            context.candidates.find(c => c.driver_id === s.driver_id)
+          ).filter(Boolean)
+        : context.candidates;
+
+      const nearestCandidate = pickNearestEligible(suggestedPool);
 
       const preferredDriverId =
         Number.isSafeInteger(action.driver_id) && action.driver_id > 0
           ? action.driver_id
-          : (validated.suggestions?.[0]?.driver_id || context.recommended_driver_id);
+          : (validated.suggestions?.length === 1
+              ? validated.suggestions[0].driver_id
+              : (nearestCandidate?.driver_id || context.recommended_driver_id));
 
       const candidate = context.candidates.find(
         c => c.driver_id === preferredDriverId && c.eligible === true
@@ -677,10 +684,7 @@ async function executeAIAutomation({
           action.type === "assign_driver" &&
           Number(context.order.assigned_driver_id) !== Number(candidate.driver_id);
 
-        if (
-          context.order.status === "assigned" &&
-          !allowReassign
-        ) {
+        if (context.order.status === "assigned" && !allowReassign) {
           return null;
         }
 
@@ -710,6 +714,7 @@ async function executeAIAutomation({
 }
 
 module.exports = {
+  pickNearestEligible,
   createOrderInDb,
   assignDriverInDb,
   executeAIAutomation
