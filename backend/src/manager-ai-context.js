@@ -53,7 +53,6 @@ async function loadManagerAIContext(orderId, db, now = Date.now()) {
 
     return context;
   }
-
   if (!Number.isSafeInteger(orderId) || orderId <= 0) {
     throw contextError(400, "Invalid order ID.");
   }
