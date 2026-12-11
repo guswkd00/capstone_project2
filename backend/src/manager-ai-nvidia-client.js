@@ -7,9 +7,8 @@ const {
 } = require("./manager-ai-policy");
 
 const {
-  REFUSAL_MESSAGE,
-  MISSING_KNOWLEDGE_MESSAGE
-} = require("./manager-ai-knowledge");
+  enforceLocalizedScope
+} = require("./manager-ai-language");
 
 function aiError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -161,32 +160,19 @@ async function askNvidiaAI(
     if (
       !answer ||
       typeof answer !== "object" ||
-      Array.isArray(answer) ||
-      ![
-        "IN_SCOPE",
-        "OUT_OF_SCOPE",
-        "INSUFFICIENT_CONTEXT"
-      ].includes(answer.scope)
+      Array.isArray(answer)
     ) {
       throw aiError(
         502,
-        "AI returned an invalid scope classification. Use the standard DSS."
+        "AI returned an invalid answer. Use the standard DSS."
       );
     }
 
-    if (answer.scope !== "IN_SCOPE") {
-      return {
-        scope: answer.scope,
-        answer: answer.scope === "OUT_OF_SCOPE"
-          ? REFUSAL_MESSAGE
-          : MISSING_KNOWLEDGE_MESSAGE,
-        suggestions: [],
-        uncertainties: []
-      };
+    if (!["en", "vi"].includes(answer.language)) {
+      answer.language = "en";
     }
 
-    // Existing DSS validation still checks driver IDs and eligibility.
-    return answer;
+    return enforceLocalizedScope(answer);
   } catch (error) {
     if (["TimeoutError", "AbortError"].includes(error.name)) {
       throw aiError(

@@ -24,8 +24,33 @@ async function loadManagerAIContext(orderId, db, now = Date.now()) {
 
   if (orderId == null) {
     context.warnings.push(
-      "No order selected. Give general workflow guidance only."
+      "No order selected. Give general workflow guidance or create a new order when requested."
     );
+
+    if (db && typeof db.execute === "function") {
+      try {
+        const [restaurants] = await db.execute(
+          `SELECT r.id, r.name, r.zone_id, r.estimated_prep_minutes,
+                  z.name AS service_zone
+           FROM restaurants r
+           JOIN zones z ON z.id = r.zone_id
+           WHERE r.accepting_orders = 1 AND z.active = 1
+           ORDER BY r.id
+           LIMIT 20`
+        );
+
+        context.restaurants = restaurants.map(r => ({
+          restaurant_id: Number(r.id),
+          name: r.name,
+          zone_id: Number(r.zone_id),
+          service_zone: r.service_zone,
+          estimated_prep_minutes: Number(r.estimated_prep_minutes || 15)
+        }));
+      } catch {
+        context.restaurants = [];
+      }
+    }
+
     return context;
   }
 

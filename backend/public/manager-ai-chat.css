@@ -496,3 +496,103 @@
 #manager-ai-widget .mai-send-row {
   justify-content: flex-end;
 }
+
+/* Automation controls and execution cards */
+#manager-ai-widget .mai-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #166534;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+
+#manager-ai-widget .mai-auto-toggle input {
+  width: auto;
+  margin: 0;
+  accent-color: #16a34a;
+}
+
+#manager-ai-widget .mai-automation-card {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #14532d;
+}
+
+#manager-ai-widget .mai-automation-card.mai-automation-partial {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+#manager-ai-widget .mai-automation-card.mai-automation-failed {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+#manager-ai-widget .mai-automation-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+#manager-ai-widget .mai-automation-partial .mai-automation-badge {
+  background: #d97706;
+}
+
+#manager-ai-widget .mai-automation-failed .mai-automation-badge {
+  background: #dc2626;
+}
+
+#manager-ai-widget .mai-assigned-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#manager-ai-widget .mai-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#manager-ai-widget .mai-card-actions .mai-review {
+  margin-top: 0;
+}
+
+#manager-ai-widget .mai-quick-assign {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--mai-brand);
+  border-color: var(--mai-brand);
+  color: #fff;
+}
+
+#manager-ai-widget .mai-quick-assign:hover:not(:disabled) {
+  background: #d94325;
+}

@@ -76,6 +76,9 @@
       get(id).disabled = locked;
     }
 
+    const autoToggle = get("auto-execute");
+    if (autoToggle) autoToggle.disabled = locked;
+
     get("delete-chat").disabled = locked || !active;
 
     recents.querySelectorAll("button").forEach(button => {
@@ -489,6 +492,158 @@
     selectOrder(previous);
   }
 
+  function formatCurrency(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    return `${Math.round(number).toLocaleString("vi-VN")} VND`;
+  }
+
+  function notifyDispatchUpdated(detail) {
+    window.dispatchEvent(
+      new CustomEvent("sf:dispatch-updated", { detail })
+    );
+  }
+
+  async function quickAssignFromChat(orderId, driver, button, isVietnamese) {
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = isVietnamese ? "Đang gán..." : "Assigning...";
+
+    try {
+      const { response, result } = await request(
+        `/api/dispatch/${orderId}/assign`,
+        "POST",
+        {
+          driver_id: Number(driver.driver_id),
+          reason: driver.reason || "Assigned via AI Assistant"
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(result.message || "Assignment failed.");
+      }
+
+      button.textContent = isVietnamese ? "Đã gán ✓" : "Assigned ✓";
+      status(
+        isVietnamese
+          ? `Đã gán tài xế ${result.data?.driver_name || driver.driver_code} thành công.`
+          : `Assigned ${result.data?.driver_name || driver.driver_code} successfully.`
+      );
+
+      try {
+        await loadOrders();
+      } catch {
+        // Ignore secondary dropdown refresh errors.
+      }
+
+      notifyDispatchUpdated({
+        assigned_driver: {
+          order_id: orderId,
+          driver_id: Number(driver.driver_id),
+          driver_code: driver.driver_code,
+          driver_name: result.data?.driver_name || driver.driver_code
+        }
+      });
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = originalText;
+      status(error.message, true);
+    }
+  }
+
+  function renderAutomationCard(automation, isVietnamese) {
+    const card = node(
+      "div",
+      "",
+      `mai-automation-card${
+        automation.status === "partial"
+          ? " mai-automation-partial"
+          : automation.status === "failed"
+            ? " mai-automation-failed"
+            : ""
+      }`
+    );
+
+    const badgeText = automation.status === "executed"
+      ? (isVietnamese ? "⚡ ĐÃ TỰ ĐỘNG THỰC THI" : "⚡ AUTO-EXECUTED")
+      : automation.status === "partial"
+        ? (isVietnamese ? "⚠️ THỰC THI MỘT PHẦN" : "⚠️ PARTIALLY EXECUTED")
+        : (isVietnamese ? "✕ TỰ ĐỘNG THẤT BẠI" : "✕ AUTOMATION FAILED");
+
+    card.appendChild(node("span", badgeText, "mai-automation-badge"));
+
+    if (automation.created_order) {
+      const o = automation.created_order;
+      card.append(
+        node(
+          "p",
+          isVietnamese
+            ? `Đơn mới: ${o.order_code} · ${o.customer_name} · ${o.restaurant_name}`
+            : `New order: ${o.order_code} · ${o.customer_name} · ${o.restaurant_name}`,
+          "mai-driver-stats"
+        ),
+        node(
+          "p",
+          isVietnamese
+            ? `Địa chỉ: ${o.delivery_address} · Tổng: ${formatCurrency(o.total_amount)} (${o.payment_method === "cash" ? "COD" : "Prepaid"})`
+            : `Address: ${o.delivery_address} · Total: ${formatCurrency(o.total_amount)} (${o.payment_method})`,
+          "mai-driver-stats"
+        )
+      );
+    }
+
+    if (automation.assigned_driver) {
+      const d = automation.assigned_driver;
+      card.append(
+        node(
+          "p",
+          isVietnamese
+            ? `Tài xế đã gán: ${d.driver_code} (${d.driver_name} · ${d.plate_number})`
+            : `Assigned driver: ${d.driver_code} (${d.driver_name} · ${d.plate_number})`,
+          "mai-driver-stats"
+        ),
+        node(
+          "p",
+          isVietnamese
+            ? `Quãng đường: ${d.estimated_distance_km} km · ETA: ${d.eta_minutes} phút · Điểm DSS: ${d.score} · Chi phí ước tính: ${formatCurrency(d.estimated_cost_vnd)}`
+            : `Distance: ${d.estimated_distance_km} km · ETA: ${d.eta_minutes} min · DSS score: ${d.score} · Est. cost: ${formatCurrency(d.estimated_cost_vnd)}`,
+          "mai-driver-stats"
+        )
+      );
+    }
+
+    if (automation.error) {
+      card.appendChild(node("p", automation.error, "mai-driver-stats"));
+    }
+
+    const orderId = Number(
+      automation.assigned_driver?.order_id ||
+      automation.created_order?.id
+    );
+    const driverId = Number(automation.assigned_driver?.driver_id);
+
+    if (Number.isSafeInteger(orderId) && orderId > 0) {
+      const link = node(
+        "a",
+        isVietnamese ? "Mở trên trang Điều phối" : "Open in Dispatch",
+        "mai-review"
+      );
+
+      const url = new URL("/dispatch.html", location.origin);
+      url.searchParams.set("order", String(orderId));
+      if (Number.isSafeInteger(driverId) && driverId > 0) {
+        url.searchParams.set("driver", String(driverId));
+      }
+
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.appendChild(link);
+    }
+
+    return card;
+  }
+
   function showAnswer(data) {
     if (
       !data ||
@@ -508,13 +663,21 @@
 
     article.prepend(node(
       "span",
-      {
-        gemini: "GEMINI · REVIEW BEFORE APPROVING",
-        nvidia: "NVIDIA · REVIEW BEFORE APPROVING",
-        dss: "STANDARD DSS · AI UNAVAILABLE"
-      }[data.source],
+      data.auto_executed
+        ? (isVietnamese ? "AI AUTOMATION · ĐÃ TỰ ĐỘNG THỰC THI" : "AI AUTOMATION · AUTO-EXECUTED")
+        : {
+          gemini: "GEMINI · REVIEW BEFORE APPROVING",
+          nvidia: "NVIDIA · REVIEW BEFORE APPROVING",
+          dss: "STANDARD DSS · AI UNAVAILABLE"
+        }[data.source],
       "mai-source"
     ));
+
+    if (data.automation) {
+      article.appendChild(
+        renderAutomationCard(data.automation, isVietnamese)
+      );
+    }
 
     for (const driver of data.suggestions) {
       const card = node(
@@ -537,8 +700,18 @@
         ? `Đơn đang thực hiện: ${driver.active_orders ?? "—"} · Điểm DSS: ${driver.score ?? "—"}`
         : `Active orders: ${driver.active_orders ?? "—"} · DSS score: ${driver.score ?? "—"}`;
 
+      const titleRow = node("div", "");
+      titleRow.appendChild(node("strong", driverLabel));
+      if (driver.currently_assigned) {
+        titleRow.appendChild(node(
+          "span",
+          isVietnamese ? "Đã gán" : "Assigned",
+          "mai-assigned-badge"
+        ));
+      }
+
       card.append(
-        node("strong", driverLabel),
+        titleRow,
         node("p", driver.reason),
         node(
           "p",
@@ -570,6 +743,21 @@
         Number.isSafeInteger(driverId) &&
         driverId > 0
       ) {
+        const actions = node("div", "", "mai-card-actions");
+
+        if (!driver.currently_assigned) {
+          const assignBtn = node(
+            "button",
+            isVietnamese ? "Gán ngay" : "Assign Now",
+            "mai-quick-assign"
+          );
+          assignBtn.type = "button";
+          assignBtn.addEventListener("click", () => {
+            quickAssignFromChat(orderId, driver, assignBtn, isVietnamese);
+          });
+          actions.appendChild(assignBtn);
+        }
+
         const reviewText = isVietnamese
           ? (
             driver.currently_assigned
@@ -600,7 +788,8 @@
         link.target = "_blank";
         link.rel = "noopener noreferrer";
 
-        card.appendChild(link);
+        actions.appendChild(link);
+        card.appendChild(actions);
       }
 
       article.appendChild(card);
@@ -678,6 +867,9 @@
       status("Reviewing current dispatch data...");
       submitted = true;
 
+      const autoToggle = get("auto-execute");
+      const autoExecute = autoToggle ? Boolean(autoToggle.checked) : true;
+
       const { response, result } = await request(
         "/api/manager-ai/chat",
         "POST",
@@ -686,7 +878,8 @@
           conversation_id: active.id,
           order_id: active.order_id == null
             ? null
-            : Number(active.order_id)
+            : Number(active.order_id),
+          auto_execute: autoExecute
         },
         55000
       );
@@ -704,6 +897,19 @@
       }
 
       showAnswer(data);
+
+      if (
+        data.automation &&
+        (data.automation.created_order || data.automation.assigned_driver)
+      ) {
+        try {
+          await loadOrders();
+        } catch {
+          // Non-fatal UI refresh error.
+        }
+
+        notifyDispatchUpdated(data.automation);
+      }
 
       const saved =
         data.history_saved === true &&

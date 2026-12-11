@@ -7,6 +7,7 @@ const { validateAIAnswer } = require("./manager-ai-validation");
 const { loadManagerAIContext } = require("./manager-ai-context");
 const { createManagerAIHandler } = require("./manager-ai-handler");
 const { askManagerAI } = require("./manager-ai-client");
+const { executeAIAutomation } = require("./manager-ai-automation");
 
 const now = Date.parse("2026-10-26T02:00:00Z");
 
@@ -349,3 +350,170 @@ test("transport handles timeout without a real request", () =>
     );
   })
 );
+
+test("auto_execute automatically assigns suggested eligible driver on open order", async () => {
+  let assignCalled = null;
+
+  const run = handler({
+    executeAutomation: async args => executeAIAutomation({
+      ...args,
+      assignDriver: async (_db, payload) => {
+        assignCalled = payload;
+        return {
+          order_id: payload.orderId,
+          order_code: "TEST-10",
+          driver_id: payload.driverId,
+          driver_code: "DRV001",
+          driver_name: "Nguyen Van A",
+          plate_number: "29A-12345",
+          pickup_km: 2,
+          delivery_km: 3,
+          estimated_distance_km: 5,
+          eta_minutes: 10,
+          late_minutes: 0,
+          estimated_cost_vnd: 7500,
+          active_orders: 0,
+          score: 2,
+          decision_type: "recommended",
+          reason: "AI automated DSS recommendation",
+          status: "assigned"
+        };
+      }
+    })
+  });
+
+  const res = response();
+  await run(request({ auto_execute: true }), res);
+
+  assert.equal(res.code, 200);
+  assert.equal(assignCalled?.orderId, 10);
+  assert.equal(assignCalled?.driverId, 1);
+  assert.equal(res.body.data.auto_executed, true);
+  assert.equal(res.body.data.requires_manager_approval, false);
+  assert.equal(res.body.data.order.status, "assigned");
+  assert.equal(res.body.data.order.assigned_driver_id, 1);
+  assert.equal(res.body.data.suggestions[0].currently_assigned, true);
+  assert.equal(res.body.data.automation.status, "executed");
+  assert.match(res.body.data.answer, /DRV001/);
+});
+
+test("auto_execute supports create_and_assign_order without preselected order", async () => {
+  let createdPayload = null;
+  let assignedOrderId = null;
+
+  const noOrderContext = () => ({
+    generated_at: new Date(now).toISOString(),
+    order: null,
+    assignment_allowed: false,
+    recommended_driver_id: null,
+    candidates: [],
+    restaurants: [
+      { restaurant_id: 1, name: "Pho Thin", zone_id: 1, service_zone: "Cau Giay", estimated_prep_minutes: 15 }
+    ],
+    warnings: [],
+    total_candidates: 0,
+    candidate_list_limited: false
+  });
+
+  const createAnswer = () => ({
+    scope: "IN_SCOPE",
+    language: "vi",
+    answer: "Tôi sẽ tạo đơn mới và tự động điều phối tài xế phù hợp nhất.",
+    suggestions: [],
+    uncertainties: [],
+    action: {
+      type: "create_and_assign_order",
+      order: {
+        customer_name: "Tran Thi B",
+        customer_phone: "0912345678",
+        delivery_address: "123 Cau Giay, Ha Noi",
+        restaurant_id: 1,
+        payment_method: "cash",
+        items: [
+          { item_name: "Pho Bo", quantity: 2, unit_price: 55000 }
+        ]
+      }
+    }
+  });
+
+  const run = handler({
+    loadContext: async () => noOrderContext(),
+    ask: async () => createAnswer(),
+    executeAutomation: async args => executeAIAutomation({
+      ...args,
+      createOrder: async (_db, orderInput) => {
+        createdPayload = orderInput;
+        return {
+          id: 99,
+          order_code: "AI-20261026-ABCD",
+          customer_name: orderInput.customer_name,
+          delivery_address: orderInput.delivery_address,
+          restaurant_id: 1,
+          restaurant_name: "Pho Thin",
+          zone_id: 1,
+          weight_kg: 1.5,
+          due_at: new Date(now + 45 * 60000).toISOString(),
+          total_amount: 125000,
+          payment_method: "cash",
+          status: "pending"
+        };
+      },
+      assignDriver: async (_db, payload) => {
+        assignedOrderId = payload.orderId;
+        return {
+          order_id: payload.orderId,
+          order_code: "AI-20261026-ABCD",
+          driver_id: 1,
+          driver_code: "DRV001",
+          driver_name: "Nguyen Van A",
+          plate_number: "29A-12345",
+          pickup_km: 1.5,
+          delivery_km: 2.5,
+          estimated_distance_km: 4,
+          eta_minutes: 15,
+          late_minutes: 0,
+          estimated_cost_vnd: 6000,
+          active_orders: 0,
+          score: 1.5,
+          decision_type: "recommended",
+          reason: "AI automated DSS recommendation",
+          status: "assigned"
+        };
+      }
+    })
+  });
+
+  const res = response();
+  await run(
+    request({
+      question: "Tạo đơn 2 Phở Bò cho Trần Thị B giao 123 Cầu Giấy và gán tài xế",
+      order_id: null,
+      auto_execute: true
+    }),
+    res
+  );
+
+  assert.equal(res.code, 200);
+  assert.equal(createdPayload?.customer_name, "Tran Thi B");
+  assert.equal(assignedOrderId, 99);
+  assert.equal(res.body.data.auto_executed, true);
+  assert.equal(res.body.data.order.id, 99);
+  assert.equal(res.body.data.order.status, "assigned");
+  assert.equal(res.body.data.automation.created_order.order_code, "AI-20261026-ABCD");
+  assert.equal(res.body.data.automation.assigned_driver.driver_code, "DRV001");
+  assert.match(res.body.data.answer, /AI-20261026-ABCD/);
+  assert.match(res.body.data.answer, /DRV001/);
+});
+
+test("auto_execute rejects non-boolean value and skips automation when false", async () => {
+  const badRes = response();
+  const run = handler();
+  await run(request({ auto_execute: "yes" }), badRes);
+  assert.equal(badRes.code, 400);
+
+  const okRes = response();
+  await run(request({ auto_execute: false }), okRes);
+  assert.equal(okRes.code, 200);
+  assert.equal(okRes.body.data.automation, undefined);
+  assert.equal(okRes.body.data.requires_manager_approval, true);
+});
