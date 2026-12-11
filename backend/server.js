@@ -18,6 +18,7 @@ const dispatchRouter = require("./src/dispatch");
 const dispatchBatchRouter = require("./src/dispatch-batch");
 const driverRouter = require("./src/driver");
 const driverOffersRouter = require("./src/driver-offers");
+const customerChatSimRouter = require("./src/customer-chat-sim");
 const reportsRouter = require("./src/reports");
 const managerAIRouter = require("./src/manager-ai");
 
@@ -106,6 +107,7 @@ app.use(
   requireLogin,
   protectWrites,
   driverOffersRouter,
+  customerChatSimRouter,
   driverRouter
 );
 
