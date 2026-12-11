@@ -1215,6 +1215,44 @@ row.firstElementChild.appendChild(source);
         const order = result.data;
         const container = document.createElement("div");
 
+        if (["pending", "confirmed", "assigned"].includes(order.status)) {
+  const dispatchSection = document.createElement("section");
+  dispatchSection.style.cssText =
+    "padding:16px;margin-bottom:24px;" +
+    "border:1px solid #fed7cc;border-radius:12px;" +
+    "background:#fff7f3;";
+
+  dispatchSection.appendChild(
+    createElement("h3", "Driver Recommendations")
+  );
+
+  dispatchSection.appendChild(
+    createElement(
+      "p",
+      "Review eligible drivers, estimated delivery time and decision scores before assigning this order."
+    )
+  );
+
+  const dispatchButton = createElement(
+    "button",
+    order.status === "assigned"
+      ? "Review Assignment"
+      : "View Recommendations & Assign",
+    "primary"
+  );
+
+  dispatchButton.type = "button";
+
+  dispatchButton.addEventListener("click", () => {
+    window.location.assign(
+      `/dispatch.html?order=${encodeURIComponent(order.id)}`
+    );
+  });
+
+  dispatchSection.appendChild(dispatchButton);
+  container.appendChild(dispatchSection);
+}
+
         const payment = order.payment_method === "cash"
           ? "Cash on Delivery"
           : order.payment_method === "prepaid"
