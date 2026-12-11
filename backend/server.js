@@ -17,6 +17,7 @@ const fleetRouter = require("./src/fleet");
 const dispatchRouter = require("./src/dispatch");
 const dispatchBatchRouter = require("./src/dispatch-batch");
 const driverRouter = require("./src/driver");
+const driverOffersRouter = require("./src/driver-offers");
 const reportsRouter = require("./src/reports");
 const managerAIRouter = require("./src/manager-ai");
 
@@ -104,6 +105,7 @@ app.use(
   "/api/driver",
   requireLogin,
   protectWrites,
+  driverOffersRouter,
   driverRouter
 );
 
