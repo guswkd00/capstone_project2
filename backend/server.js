@@ -12,7 +12,7 @@ const {
   requireCsrf,
 } = require("./src/auth");
 
-const ordersRouter = require("./src/orders");
+const ordersRouter = ("./src/orders");
 const fleetRouter = require("./src/fleet");
 const dispatchRouter = require("./src/dispatch");
 const dispatchBatchRouter = require("./src/dispatch-batch");
@@ -21,6 +21,7 @@ const driverOffersRouter = require("./src/driver-offers");
 const customerChatSimRouter = require("./src/customer-chat-sim");
 const reportsRouter = require("./src/reports");
 const managerAIRouter = require("./src/manager-ai");
+const driverDssAdvisorRouter = require("./src/driver-dss-advisor");
 
 const {
   createWorkspaceRouter,
@@ -108,6 +109,7 @@ app.use(
   protectWrites,
   driverOffersRouter,
   customerChatSimRouter,
+  driverDssAdvisorRouter,
   driverRouter
 );
 
