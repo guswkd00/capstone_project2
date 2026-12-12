@@ -1,0 +1,1038 @@
+(() => {
+  "use strict";
+
+  const BANKS = [
+    { code: "VCB", name: "Vietcombank", account: "1029384756", holder: "SHOPEEFOOD DELIVERY DSS" },
+    { code: "TCB", name: "Techcombank", account: "19038475620019", holder: "SHOPEEFOOD DELIVERY DSS" },
+    { code: "MB", name: "MB Bank", account: "0988123456789", holder: "SHOPEEFOOD DELIVERY DSS" },
+    { code: "BIDV", name: "BIDV", account: "21510002938475", holder: "SHOPEEFOOD DELIVERY DSS" },
+    { code: "ACB", name: "ACB", account: "182736459", holder: "SHOPEEFOOD DELIVERY DSS" },
+    { code: "VPB", name: "VPBank", account: "209384756", holder: "SHOPEEFOOD DELIVERY DSS" },
+  ];
+
+  const QUICK_AMOUNTS = [100000, 200000, 500000, 1000000];
+
+  function el(tag, text = "", className = "") {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function formatVnd(amount) {
+    return `${new Intl.NumberFormat("en-US").format(Math.round(Number(amount || 0)))} VND`;
+  }
+
+  async function api(url, options = {}) {
+    const response = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+    const data = (await response.json().catch(() => null)) || {};
+    if (!response.ok) {
+      throw new Error(data.message || "Request failed.");
+    }
+    return data;
+  }
+
+  function injectStyles() {
+    if (document.getElementById("driver-smart-shell-styles")) return;
+    const style = document.createElement("style");
+    style.id = "driver-smart-shell-styles";
+    style.textContent = `
+      /* SuperShip-inspired Orange Search & Quick Dock */
+      .dss-hero-ext {
+        background: linear-gradient(180deg, #ff6b3d 0%, #ee4d2d 100%);
+        padding: 4px 14px 14px;
+        border-radius: 0 0 22px 22px;
+        box-shadow: 0 6px 18px rgba(238, 77, 45, 0.2);
+        position: relative;
+        z-index: 6;
+      }
+
+      .dss-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #ffffff;
+        border-radius: 999px;
+        padding: 4px 5px 4px 14px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+      }
+
+      .dss-search-icon {
+        width: 17px;
+        height: 17px;
+        color: #94a3b8;
+        flex-shrink: 0;
+      }
+
+      .dss-search-input {
+        flex: 1;
+        min-width: 0;
+        border: 0 !important;
+        background: transparent !important;
+        font-size: 13px !important;
+        color: #0f172a !important;
+        padding: 6px 0 !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      .dss-search-input::placeholder {
+        color: #94a3b8;
+      }
+
+      .sf-app .dss-qr-trigger {
+        width: 34px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 0 !important;
+        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%) !important;
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 2px 8px rgba(238, 77, 45, 0.35);
+      }
+
+      .dss-quick-dock {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 11px;
+        padding: 10px 8px;
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 16px;
+      }
+
+      .sf-app .dss-dock-btn {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        padding: 4px 2px !important;
+        min-height: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #ffffff !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        cursor: pointer;
+      }
+
+      .dss-dock-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #ee4d2d;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+      }
+
+      /* Smart Search Overlay Panel */
+      .dss-search-results {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        top: 52px;
+        max-height: 320px;
+        overflow-y: auto;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 10px;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .dss-search-results[hidden] {
+        display: none;
+      }
+
+      .dss-search-count {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #64748b;
+        text-align: center;
+        margin: 0;
+      }
+
+      .dss-search-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 13px;
+        padding: 11px;
+        background: #ffffff;
+        cursor: pointer;
+        transition: border-color 0.15s ease;
+      }
+
+      .dss-search-card:hover {
+        border-color: #ee4d2d;
+        background: #fff9f7;
+      }
+
+      .dss-search-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-left: 8px;
+        border-left: 3px solid #ee4d2d;
+        margin-bottom: 8px;
+      }
+
+      .dss-search-code {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .dss-search-status {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #fff5f2;
+        color: #ee4d2d;
+      }
+
+      .dss-search-metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .dss-metric-box {
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 7px 9px;
+        text-align: center;
+      }
+
+      .dss-metric-box small {
+        display: block;
+        font-size: 10px;
+        color: #64748b;
+      }
+
+      .dss-metric-box strong {
+        font-size: 12.5px;
+        color: #0f172a;
+      }
+
+      .dss-metric-box.is-orange strong {
+        color: #ee4d2d;
+      }
+
+      .dss-search-line {
+        font-size: 11.5px;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Wallet Bank QR CTA button inside Wallet screen */
+      .sf-app .dss-wallet-qr-btn {
+        width: 100%;
+        min-height: 44px !important;
+        margin-top: 12px;
+        border: 0 !important;
+        border-radius: 12px !important;
+        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%) !important;
+        color: #ffffff !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(238, 77, 45, 0.25);
+      }
+
+      /* Bank QR & Wallet Top-Up Dialog */
+      #bank-qr-dialog {
+        width: min(410px, 94vw);
+        max-height: 88dvh;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 20px !important;
+        overflow: hidden;
+        background: #ffffff;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      }
+
+      #bank-qr-dialog::backdrop {
+        background: rgba(15, 23, 42, 0.5);
+        backdrop-filter: blur(3px);
+      }
+
+      .bqr-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 16px;
+        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%);
+        color: #ffffff;
+      }
+
+      .bqr-header h2 {
+        margin: 0;
+        font-size: 15.5px !important;
+        color: #ffffff !important;
+      }
+
+      .sf-app .bqr-close {
+        width: 30px !important;
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 0 !important;
+        background: rgba(255, 255, 255, 0.2) !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+      }
+
+      .bqr-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      .sf-app .bqr-tab {
+        min-height: 36px !important;
+        border-radius: 10px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #64748b !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        cursor: pointer;
+      }
+
+      .sf-app .bqr-tab.is-active {
+        background: #ffffff !important;
+        color: #ee4d2d !important;
+        font-weight: 700 !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      }
+
+      .bqr-body {
+        padding: 16px;
+        overflow-y: auto;
+        max-height: calc(88dvh - 110px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .bqr-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .bqr-field label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #334155;
+      }
+
+      .bqr-chips {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+
+      .sf-app .bqr-chip {
+        min-height: 32px !important;
+        padding: 4px 2px !important;
+        border-radius: 8px !important;
+        border: 1px solid #e2e8f0 !important;
+        background: #f8fafc !important;
+        color: #334155 !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+      }
+
+      .sf-app .bqr-chip.is-active,
+      .sf-app .bqr-chip:hover {
+        border-color: #ee4d2d !important;
+        background: #fff5f2 !important;
+        color: #ee4d2d !important;
+      }
+
+      .bqr-card {
+        border: 1.5px solid #fed7aa;
+        border-radius: 16px;
+        padding: 14px;
+        background: linear-gradient(180deg, #fffaf7 0%, #ffffff 100%);
+        text-align: center;
+      }
+
+      .bqr-img {
+        width: 210px;
+        height: 210px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid #f1f5f9;
+        margin: 0 auto 10px;
+        display: block;
+      }
+
+      .bqr-bank-info {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        text-align: left;
+        font-size: 12px;
+        color: #334155;
+        background: #ffffff;
+        border: 1px solid #f1f5f9;
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+
+      .bqr-bank-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .sf-app .bqr-copy {
+        min-height: 24px !important;
+        padding: 2px 8px !important;
+        border-radius: 6px !important;
+        border: 1px solid #fed7aa !important;
+        background: #fff5f2 !important;
+        color: #ee4d2d !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+      }
+
+      .bqr-scan-box {
+        border: 1.5px dashed #fdba74;
+        border-radius: 16px;
+        padding: 14px;
+        background: #fffaf7;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .bqr-video {
+        width: 100%;
+        max-height: 210px;
+        border-radius: 12px;
+        background: #0f172a;
+        object-fit: cover;
+      }
+
+      .bqr-video[hidden] {
+        display: none;
+      }
+
+      .sf-app .bqr-primary {
+        width: 100%;
+        min-height: 44px !important;
+        border: 0 !important;
+        border-radius: 12px !important;
+        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%) !important;
+        color: #ffffff !important;
+        font-size: 13.5px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(238, 77, 45, 0.28);
+      }
+
+      .sf-app .bqr-secondary {
+        width: 100%;
+        min-height: 38px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        cursor: pointer;
+      }
+
+      .bqr-status {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        text-align: center;
+      }
+
+      .bqr-status.is-ok {
+        color: #059669;
+      }
+
+      .bqr-status.is-err {
+        color: #dc2626;
+      }
+    `;
+    document.head.append(style);
+  }
+
+  function svgIcon(pathD, size = 18) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", pathD);
+    svg.append(path);
+    return svg;
+  }
+
+  function buildBankQrDialog() {
+    const dialog = document.createElement("dialog");
+    dialog.id = "bank-qr-dialog";
+
+    const header = el("div", "", "bqr-header");
+    header.append(el("h2", "Bank QR & Wallet Top-Up"));
+    const closeBtn = el("button", "✕", "bqr-close");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close");
+    header.append(closeBtn);
+
+    const tabs = el("div", "", "bqr-tabs");
+    const transferTab = el("button", "Bank Transfer QR", "bqr-tab is-active");
+    transferTab.type = "button";
+    const scanTab = el("button", "Scan Bank QR", "bqr-tab");
+    scanTab.type = "button";
+    tabs.append(transferTab, scanTab);
+
+    const body = el("div", "", "bqr-body");
+
+    // --- Panel 1: VietQR Bank Transfer ---
+    const transferPanel = el("div");
+    transferPanel.style.cssText = "display:flex;flex-direction:column;gap:11px;";
+
+    const bankField = el("div", "", "bqr-field");
+    bankField.append(el("label", "Select Bank"));
+    const bankSelect = document.createElement("select");
+    BANKS.forEach((b, i) => {
+      bankSelect.append(new Option(`${b.name} (${b.code})`, String(i)));
+    });
+    bankField.append(bankSelect);
+
+    const amountField = el("div", "", "bqr-field");
+    amountField.append(el("label", "Top-Up Amount (VND)"));
+    const amountInput = document.createElement("input");
+    amountInput.type = "number";
+    amountInput.min = "10000";
+    amountInput.step = "10000";
+    amountInput.value = "200000";
+    amountInput.placeholder = "Enter amount in VND";
+    amountField.append(amountInput);
+
+    const chips = el("div", "", "bqr-chips");
+    const chipButtons = QUICK_AMOUNTS.map(amt => {
+      const btn = el("button", `${amt / 1000}k`, "bqr-chip" + (amt === 200000 ? " is-active" : ""));
+      btn.type = "button";
+      btn.onclick = () => {
+        amountInput.value = String(amt);
+        chipButtons.forEach(b => b.classList.toggle("is-active", b === btn));
+        updateQrPreview();
+      };
+      chips.append(btn);
+      return btn;
+    });
+
+    const qrCard = el("div", "", "bqr-card");
+    const qrImg = document.createElement("img");
+    qrImg.className = "bqr-img";
+    qrImg.alt = "VietQR Bank Transfer Code";
+
+    const bankInfo = el("div", "", "bqr-bank-info");
+    const accRow = el("div", "", "bqr-bank-row");
+    const accText = el("span");
+    const copyAccBtn = el("button", "Copy", "bqr-copy");
+    copyAccBtn.type = "button";
+    accRow.append(accText, copyAccBtn);
+
+    const holderRow = el("div", "", "bqr-bank-row");
+    const holderText = el("span");
+    holderRow.append(holderText);
+
+    const noteRow = el("div", "", "bqr-bank-row");
+    const noteText = el("span");
+    const copyNoteBtn = el("button", "Copy", "bqr-copy");
+    copyNoteBtn.type = "button";
+    noteRow.append(noteText, copyNoteBtn);
+
+    bankInfo.append(accRow, holderRow, noteRow);
+    qrCard.append(qrImg, bankInfo);
+
+    const confirmTransferBtn = el("button", "Confirm Bank Transfer into Wallet", "bqr-primary");
+    confirmTransferBtn.type = "button";
+
+    transferPanel.append(bankField, amountField, chips, qrCard, confirmTransferBtn);
+
+    // --- Panel 2: Scan Bank QR (Camera or Image Upload) ---
+    const scanPanel = el("div");
+    scanPanel.hidden = true;
+    scanPanel.style.cssText = "display:flex;flex-direction:column;gap:11px;";
+
+    const scanBox = el("div", "", "bqr-scan-box");
+    const video = document.createElement("video");
+    video.className = "bqr-video";
+    video.playsInline = true;
+    video.muted = true;
+    video.hidden = true;
+
+    const scanHint = el(
+      "p",
+      "Point your camera at a VietQR / Bank QR code or upload a QR image from your device.",
+      "bqr-status"
+    );
+
+    const startCamBtn = el("button", "Start Camera Scanner", "bqr-primary");
+    startCamBtn.type = "button";
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.hidden = true;
+
+    const uploadQrBtn = el("button", "Upload QR Code Image", "bqr-secondary");
+    uploadQrBtn.type = "button";
+    uploadQrBtn.onclick = () => fileInput.click();
+
+    const parsedBox = el("div", "", "bqr-bank-info");
+    parsedBox.hidden = true;
+
+    const scanAmountField = el("div", "", "bqr-field");
+    scanAmountField.append(el("label", "Amount to Deposit into Wallet (VND)"));
+    const scanAmountInput = document.createElement("input");
+    scanAmountInput.type = "number";
+    scanAmountInput.min = "10000";
+    scanAmountInput.step = "10000";
+    scanAmountInput.value = "200000";
+    scanAmountField.append(scanAmountInput);
+
+    const submitScanBtn = el("button", "Submit QR Top-Up to Wallet", "bqr-primary");
+    submitScanBtn.type = "button";
+
+    scanBox.append(video, scanHint, startCamBtn, uploadQrBtn, fileInput);
+    scanPanel.append(scanBox, parsedBox, scanAmountField, submitScanBtn);
+
+    const statusMsg = el("p", "", "bqr-status");
+    body.append(transferPanel, scanPanel, statusMsg);
+    dialog.append(header, tabs, body);
+    document.body.append(dialog);
+
+    let cameraStream = null;
+    let scanTimer = null;
+
+    function stopCamera() {
+      if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      video.hidden = true;
+      startCamBtn.textContent = "Start Camera Scanner";
+    }
+
+    function getDriverCode() {
+      const codeEl = document.getElementById("mobile-driver-code");
+      const raw = (codeEl?.textContent || "DRIVER").trim();
+      return raw.replace(/[^A-Za-z0-9-]/g, "") || "DRIVER";
+    }
+
+    function updateQrPreview() {
+      const bank = BANKS[Number(bankSelect.value)] || BANKS[0];
+      const amount = Math.max(10000, Number(amountInput.value || 0));
+      const transferNote = `TOPUP ${getDriverCode()}`;
+
+      qrImg.src =
+        `https://img.vietqr.io/image/${bank.code}-${bank.account}-compact2.png` +
+        `?amount=${amount}&addInfo=${encodeURIComponent(transferNote)}` +
+        `&accountName=${encodeURIComponent(bank.holder)}`;
+
+      accText.textContent = `${bank.name}: ${bank.account}`;
+      holderText.textContent = `Account Holder: ${bank.holder}`;
+      noteText.textContent = `Transfer Note: ${transferNote}`;
+
+      copyAccBtn.onclick = () => {
+        navigator.clipboard?.writeText(bank.account);
+        setStatus("Account number copied.", "ok");
+      };
+      copyNoteBtn.onclick = () => {
+        navigator.clipboard?.writeText(transferNote);
+        setStatus("Transfer note copied.", "ok");
+      };
+    }
+
+    function setStatus(text, tone = "") {
+      statusMsg.textContent = text;
+      statusMsg.className = "bqr-status" + (tone ? ` is-${tone}` : "");
+    }
+
+    async function submitWalletTopUp(amountVal, btn) {
+      const amount = Number(amountVal);
+      if (!Number.isFinite(amount) || amount < 10000) {
+        setStatus("Please enter an amount of at least 10,000 VND.", "err");
+        return;
+      }
+      btn.disabled = true;
+      setStatus("Submitting top-up request to your wallet...");
+      try {
+        const res = await api("/api/driver/wallet/requests", {
+          method: "POST",
+          body: JSON.stringify({
+            request_type: "topup",
+            amount,
+            request_key: crypto.randomUUID(),
+          }),
+        });
+        setStatus(
+          res.message || `Top-up request for ${formatVnd(amount)} submitted!`,
+          "ok"
+        );
+        document.dispatchEvent(new CustomEvent("driver:updated"));
+      } catch (error) {
+        setStatus(error.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function handleQrPayload(rawValue) {
+      stopCamera();
+      parsedBox.hidden = false;
+      const preview = String(rawValue || "").slice(0, 80);
+      parsedBox.textContent = `QR Detected: ${preview}${rawValue.length > 80 ? "..." : ""}`;
+      setStatus("Bank QR code scanned! Confirm the amount below to top up your wallet.", "ok");
+    }
+
+    startCamBtn.onclick = async () => {
+      if (cameraStream) {
+        stopCamera();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("Camera unavailable on this browser. Please upload a QR image instead.", "err");
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
+        video.srcObject = cameraStream;
+        video.hidden = false;
+        await video.play();
+        startCamBtn.textContent = "Stop Camera";
+        setStatus("Camera active — align the Bank QR code inside the frame.");
+
+        if ("BarcodeDetector" in window) {
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          scanTimer = setInterval(async () => {
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length && codes[0].rawValue) {
+                handleQrPayload(codes[0].rawValue);
+              }
+            } catch {
+              // ignore frame read errors
+            }
+          }, 450);
+        }
+      } catch {
+        setStatus("Camera permission denied. You can upload a Bank QR image instead.", "err");
+      }
+    };
+
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      if ("BarcodeDetector" in window) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const codes = await detector.detect(bitmap);
+          if (codes.length && codes[0].rawValue) {
+            handleQrPayload(codes[0].rawValue);
+            return;
+          }
+        } catch {
+          // fallback below
+        }
+      }
+      parsedBox.hidden = false;
+      parsedBox.textContent = `QR Image Selected: ${file.name}`;
+      setStatus("QR image loaded. Enter the transfer amount and submit to your wallet.", "ok");
+    };
+
+    bankSelect.onchange = updateQrPreview;
+    amountInput.oninput = updateQrPreview;
+
+    confirmTransferBtn.onclick = () =>
+      submitWalletTopUp(amountInput.value, confirmTransferBtn);
+    submitScanBtn.onclick = () =>
+      submitWalletTopUp(scanAmountInput.value, submitScanBtn);
+
+    function showMode(mode) {
+      const isTransfer = mode === "transfer";
+      transferTab.classList.toggle("is-active", isTransfer);
+      scanTab.classList.toggle("is-active", !isTransfer);
+      transferPanel.hidden = !isTransfer;
+      scanPanel.hidden = isTransfer;
+      if (isTransfer) stopCamera();
+      setStatus("");
+    }
+
+    transferTab.onclick = () => showMode("transfer");
+    scanTab.onclick = () => showMode("scan");
+
+    closeBtn.onclick = () => {
+      stopCamera();
+      dialog.close();
+    };
+    dialog.addEventListener("close", stopCamera);
+
+    return {
+      open(mode = "transfer") {
+        updateQrPreview();
+        showMode(mode);
+        if (!dialog.open) dialog.showModal();
+      },
+    };
+  }
+
+  function init() {
+    const header = document.querySelector(".mobile-header");
+    if (!header || document.querySelector(".dss-hero-ext")) return;
+
+    injectStyles();
+    const qrDialog = buildBankQrDialog();
+
+    // 1. Insert SuperShip-style Orange Search + Quick Dock right below header
+    const heroExt = el("div", "", "dss-hero-ext");
+
+    const searchBar = el("div", "", "dss-search-bar");
+    const searchIcon = svgIcon("M21 21l-4.35-4.35M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", 17);
+    searchIcon.classList.add("dss-search-icon");
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "dss-search-input";
+    searchInput.placeholder = "Search order code, customer, or address...";
+    searchInput.setAttribute("aria-label", "Quick order search");
+
+    const qrTrigger = el("button", "", "dss-qr-trigger");
+    qrTrigger.type = "button";
+    qrTrigger.title = "Scan Bank QR / Top-Up Wallet";
+    qrTrigger.setAttribute("aria-label", "Scan Bank QR");
+    qrTrigger.append(
+      svgIcon("M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h3v3h-3z", 18)
+    );
+    qrTrigger.onclick = () => qrDialog.open("scan");
+
+    searchBar.append(searchIcon, searchInput, qrTrigger);
+
+    // Search results dropdown
+    const searchResults = el("div", "", "dss-search-results");
+    searchResults.hidden = true;
+
+    // 4-icon Smart Shortcut Dock
+    const dock = el("div", "", "dss-quick-dock");
+    const shortcuts = [
+      {
+        label: "Suggested",
+        icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4",
+        action: () => {
+          document.querySelector('.bottom-nav button[data-screen="deliveries"]')?.click();
+          document.querySelectorAll(".delivery-tabs button")[0]?.click();
+        },
+      },
+      {
+        label: "Bank QR",
+        icon: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8h2v2H8zM14 8h2v2h-2zM8 14h2v2H8zM14 14h2v2h-2z",
+        action: () => qrDialog.open("transfer"),
+      },
+      {
+        label: "Wallet",
+        icon: "M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z",
+        action: () => {
+          document.querySelector('.bottom-nav button[data-screen="wallet"]')?.click();
+        },
+      },
+      {
+        label: "Rewards",
+        icon: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+        action: () => {
+          document.querySelector('.bottom-nav button[data-screen="rewards"]')?.click();
+        },
+      },
+    ];
+
+    for (const s of shortcuts) {
+      const btn = el("button", "", "dss-dock-btn");
+      btn.type = "button";
+      const iconWrap = el("span", "", "dss-dock-icon");
+      iconWrap.append(svgIcon(s.icon, 18));
+      btn.append(iconWrap, el("span", s.label));
+      btn.onclick = s.action;
+      dock.append(btn);
+    }
+
+    heroExt.append(searchBar, dock, searchResults);
+    header.after(heroExt);
+
+    // 2. Add Bank QR Top-Up button inside Wallet screen
+    const walletCard = document.querySelector(".secondary-screen .wallet-card");
+    if (walletCard && !document.querySelector(".dss-wallet-qr-btn")) {
+      const walletQrBtn = el("button", "Scan Bank QR / Transfer into Wallet", "dss-wallet-qr-btn");
+      walletQrBtn.type = "button";
+      walletQrBtn.onclick = () => qrDialog.open("transfer");
+      walletCard.append(walletQrBtn);
+    }
+
+    // 3. Wire Quick Search to driver's orders (/api/driver/orders)
+    let cachedOrders = [];
+    let searchLoaded = false;
+
+    async function ensureOrdersLoaded() {
+      if (searchLoaded) return;
+      try {
+        const res = await api("/api/driver/orders");
+        cachedOrders = res.data || [];
+        searchLoaded = true;
+      } catch {
+        cachedOrders = [];
+      }
+    }
+
+    function renderSearch(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        searchResults.hidden = true;
+        return;
+      }
+
+      const matches = cachedOrders.filter(o => {
+        const hay = `${o.order_code || ""} ${o.customer_name || ""} ${o.customer_phone || ""} ${o.delivery_address || ""} ${o.restaurant_name || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      searchResults.replaceChildren();
+      searchResults.hidden = false;
+      searchResults.append(
+        el("p", `${matches.length} matching order(s)`, "dss-search-count")
+      );
+
+      if (!matches.length) {
+        searchResults.append(
+          el("p", "No orders found for this keyword.", "bqr-status")
+        );
+        return;
+      }
+
+      for (const order of matches.slice(0, 8)) {
+        const card = el("div", "", "dss-search-card");
+        const head = el("div", "", "dss-search-card-head");
+        head.append(
+          el("span", order.order_code, "dss-search-code"),
+          el("span", order.status || "active", "dss-search-status")
+        );
+
+        const metrics = el("div", "", "dss-search-metrics");
+        const feeBox = el("div", "", "dss-metric-box");
+        feeBox.append(el("small", "Delivery Fee"), el("strong", formatVnd(order.delivery_fee)));
+        const codBox = el("div", "", "dss-metric-box is-orange");
+        const isCash = order.payment_method === "cash";
+        codBox.append(
+          el("small", isCash ? "COD Collect" : "Payment"),
+          el("strong", isCash ? formatVnd(order.cod_amount) : "Prepaid")
+        );
+        metrics.append(feeBox, codBox);
+
+        card.append(
+          head,
+          metrics,
+          el("div", `Customer: ${order.customer_name || "Guest"}`, "dss-search-line"),
+          el("div", `Address: ${order.delivery_address || "—"}`, "dss-search-line")
+        );
+
+        card.onclick = () => {
+          searchResults.hidden = true;
+          searchInput.value = "";
+          document.querySelector('.bottom-nav button[data-screen="deliveries"]')?.click();
+          const select = document.querySelector(".mobile-order-select");
+          if (select && [...select.options].some(opt => Number(opt.value) === Number(order.id))) {
+            select.value = String(order.id);
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            document.querySelectorAll(".delivery-tabs button")[1]?.click();
+          } else {
+            document.querySelectorAll(".delivery-tabs button")[2]?.click();
+          }
+        };
+
+        searchResults.append(card);
+      }
+    }
+
+    searchInput.addEventListener("focus", ensureOrdersLoaded);
+    searchInput.addEventListener("input", async () => {
+      await ensureOrdersLoaded();
+      renderSearch(searchInput.value);
+    });
+
+    document.addEventListener("click", event => {
+      if (!heroExt.contains(event.target)) {
+        searchResults.hidden = true;
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(init, 280), {
+      once: true,
+    });
+  } else {
+    setTimeout(init, 280);
+  }
+})();
