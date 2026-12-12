@@ -40,12 +40,17 @@
     const style = document.createElement("style");
     style.id = "driver-smart-shell-styles";
     style.textContent = `
+      /* Hide redundant top delivery tabs now that Suggested/Active/Completed are in bottom nav */
+      .delivery-tabs {
+        display: none !important;
+      }
+
       /* SuperShip-inspired Orange Search & Quick Dock */
       .dss-hero-ext {
-        background: linear-gradient(180deg, #ff6b3d 0%, #ee4d2d 100%);
-        padding: 4px 14px 14px;
-        border-radius: 0 0 22px 22px;
-        box-shadow: 0 6px 18px rgba(238, 77, 45, 0.2);
+        background: linear-gradient(180deg, #ee4d2d 0%, #f96332 100%);
+        padding: 2px 14px 10px;
+        border-radius: 0 0 20px 20px;
+        box-shadow: 0 6px 18px rgba(238, 77, 45, 0.18);
         position: relative;
         z-index: 6;
       }
@@ -102,42 +107,48 @@
 
       .dss-quick-dock {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-        margin-top: 11px;
-        padding: 10px 8px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 8px;
+        padding: 5px 6px;
         background: rgba(255, 255, 255, 0.16);
-        backdrop-filter: blur(6px);
         border: 1px solid rgba(255, 255, 255, 0.24);
-        border-radius: 16px;
+        border-radius: 12px;
       }
 
       .sf-app .dss-dock-btn {
         display: flex !important;
-        flex-direction: column !important;
+        flex-direction: row !important;
         align-items: center !important;
         justify-content: center !important;
         gap: 5px !important;
-        padding: 4px 2px !important;
+        padding: 6px 4px !important;
         min-height: 0 !important;
         border: 0 !important;
-        background: transparent !important;
-        color: #ffffff !important;
-        font-size: 11px !important;
-        font-weight: 600 !important;
+        border-radius: 9px !important;
+        background: rgba(255, 255, 255, 0.94) !important;
+        color: #ee4d2d !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
         cursor: pointer;
       }
 
+      .sf-app .dss-dock-btn.is-active {
+        background: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14) !important;
+      }
+
       .dss-dock-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        background: #ffffff;
-        color: #ee4d2d;
+        width: 18px;
+        height: 18px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+      }
+
+      /* Hidden original wallet/rewards bottom-nav triggers (kept for native event wiring) */
+      .sf-app .bottom-nav button.dss-hidden-trigger {
+        display: none !important;
       }
 
       /* Smart Search Overlay Panel */
@@ -145,7 +156,7 @@
         position: absolute;
         left: 14px;
         right: 14px;
-        top: 52px;
+        top: 50px;
         max-height: 320px;
         overflow-y: auto;
         background: #ffffff;
@@ -607,7 +618,7 @@
 
     transferPanel.append(bankField, amountField, chips, qrCard, confirmTransferBtn);
 
-    // --- Panel 2: Scan Bank QR (Camera or Image Upload) ---
+    // --- Panel 2: Scan Bank QR ---
     const scanPanel = el("div");
     scanPanel.hidden = true;
     scanPanel.style.cssText = "display:flex;flex-direction:column;gap:11px;";
@@ -776,7 +787,7 @@
                 handleQrPayload(codes[0].rawValue);
               }
             } catch {
-              // ignore frame read errors
+              // ignore frame errors
             }
           }, 450);
         }
@@ -842,14 +853,100 @@
     };
   }
 
+  function setupBottomNavTabs() {
+    const bottomNav = document.querySelector(".bottom-nav");
+    if (!bottomNav || bottomNav.dataset.dssUpgraded === "1") return;
+    bottomNav.dataset.dssUpgraded = "1";
+
+    const deliveriesBtn = bottomNav.querySelector('button[data-screen="deliveries"]');
+    const walletOrigBtn = bottomNav.querySelector('button[data-screen="wallet"]');
+    const rewardsOrigBtn = bottomNav.querySelector('button[data-screen="rewards"]');
+    if (!deliveriesBtn || !walletOrigBtn || !rewardsOrigBtn) return;
+
+    // Keep original wallet/rewards buttons in DOM (hidden) so native listeners still work
+    walletOrigBtn.classList.add("dss-hidden-trigger");
+    rewardsOrigBtn.classList.add("dss-hidden-trigger");
+
+    // Rename first bottom tab from "Deliveries" to "Suggested"
+    const firstLabel = deliveriesBtn.querySelector("span:last-of-type");
+    if (firstLabel) firstLabel.textContent = "Suggested";
+
+    function createNavTab(label, iconPath) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.append(svgIcon(iconPath, 21), el("span", label));
+      return btn;
+    }
+
+    const activeNavBtn = createNavTab(
+      "Active",
+      "M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+    );
+    const completedNavBtn = createNavTab(
+      "Completed",
+      "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+    );
+
+    // Insert Active & Completed in place of Wallet & Rewards
+    walletOrigBtn.before(activeNavBtn, completedNavBtn);
+
+    function setBottomActive(targetBtn) {
+      [deliveriesBtn, activeNavBtn, completedNavBtn].forEach(btn => {
+        if (btn === targetBtn) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+      });
+    }
+
+    function openDeliveryTab(index, navBtn) {
+      deliveriesBtn.click();
+      const topTabs = document.querySelectorAll(".delivery-tabs button");
+      if (topTabs[index]) topTabs[index].click();
+      setTimeout(() => setBottomActive(navBtn), 0);
+    }
+
+    deliveriesBtn.addEventListener("click", event => {
+      if (!event.isTrusted) return;
+      const topTabs = document.querySelectorAll(".delivery-tabs button");
+      if (topTabs[0]) topTabs[0].click();
+      setTimeout(() => setBottomActive(deliveriesBtn), 0);
+    });
+
+    activeNavBtn.addEventListener("click", () => openDeliveryTab(1, activeNavBtn));
+    completedNavBtn.addEventListener("click", () => openDeliveryTab(2, completedNavBtn));
+
+    // Sync active highlight when user starts on Active tab by default
+    const selectedTopIndex = [
+      ...document.querySelectorAll(".delivery-tabs button"),
+    ].findIndex(b => b.getAttribute("aria-selected") === "true");
+    if (selectedTopIndex === 1) setBottomActive(activeNavBtn);
+    else if (selectedTopIndex === 2) setBottomActive(completedNavBtn);
+    else setBottomActive(deliveriesBtn);
+
+    return {
+      openWallet() {
+        walletOrigBtn.click();
+        setBottomActive(null);
+      },
+      openRewards() {
+        rewardsOrigBtn.click();
+        setBottomActive(null);
+      },
+      openDeliveryTab(index) {
+        const target = index === 1 ? activeNavBtn : index === 2 ? completedNavBtn : deliveriesBtn;
+        openDeliveryTab(index, target);
+      },
+    };
+  }
+
   function init() {
     const header = document.querySelector(".mobile-header");
     if (!header || document.querySelector(".dss-hero-ext")) return;
 
     injectStyles();
     const qrDialog = buildBankQrDialog();
+    const navApi = setupBottomNavTabs();
 
-    // 1. Insert SuperShip-style Orange Search + Quick Dock right below header
+    // 1. Insert Orange Search Bar + 3-Button Quick Dock (Bank QR, Wallet, Rewards)
     const heroExt = el("div", "", "dss-hero-ext");
 
     const searchBar = el("div", "", "dss-search-bar");
@@ -873,21 +970,11 @@
 
     searchBar.append(searchIcon, searchInput, qrTrigger);
 
-    // Search results dropdown
     const searchResults = el("div", "", "dss-search-results");
     searchResults.hidden = true;
 
-    // 4-icon Smart Shortcut Dock
     const dock = el("div", "", "dss-quick-dock");
     const shortcuts = [
-      {
-        label: "Suggested",
-        icon: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4",
-        action: () => {
-          document.querySelector('.bottom-nav button[data-screen="deliveries"]')?.click();
-          document.querySelectorAll(".delivery-tabs button")[0]?.click();
-        },
-      },
       {
         label: "Bank QR",
         icon: "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8h2v2H8zM14 8h2v2h-2zM8 14h2v2H8zM14 14h2v2h-2z",
@@ -896,16 +983,12 @@
       {
         label: "Wallet",
         icon: "M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z",
-        action: () => {
-          document.querySelector('.bottom-nav button[data-screen="wallet"]')?.click();
-        },
+        action: () => navApi?.openWallet(),
       },
       {
         label: "Rewards",
         icon: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
-        action: () => {
-          document.querySelector('.bottom-nav button[data-screen="rewards"]')?.click();
-        },
+        action: () => navApi?.openRewards(),
       },
     ];
 
@@ -913,7 +996,7 @@
       const btn = el("button", "", "dss-dock-btn");
       btn.type = "button";
       const iconWrap = el("span", "", "dss-dock-icon");
-      iconWrap.append(svgIcon(s.icon, 18));
+      iconWrap.append(svgIcon(s.icon, 15));
       btn.append(iconWrap, el("span", s.label));
       btn.onclick = s.action;
       dock.append(btn);
@@ -1000,14 +1083,13 @@
         card.onclick = () => {
           searchResults.hidden = true;
           searchInput.value = "";
-          document.querySelector('.bottom-nav button[data-screen="deliveries"]')?.click();
           const select = document.querySelector(".mobile-order-select");
           if (select && [...select.options].some(opt => Number(opt.value) === Number(order.id))) {
             select.value = String(order.id);
             select.dispatchEvent(new Event("change", { bubbles: true }));
-            document.querySelectorAll(".delivery-tabs button")[1]?.click();
+            navApi?.openDeliveryTab(1);
           } else {
-            document.querySelectorAll(".delivery-tabs button")[2]?.click();
+            navApi?.openDeliveryTab(2);
           }
         };
 
