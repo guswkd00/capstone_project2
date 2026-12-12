@@ -188,7 +188,7 @@ router.get("/dss/earnings-optimizer", async (req, res) => {
     const tiers = (config.tiers || []).slice().sort((a, b) => a.points - b.points);
 
     const [[walletRow]] = await pool.execute(
-      `SELECT points, available_cash, deposit_balance
+      `SELECT points, cash_balance, deposit_balance
        FROM driver_wallets
        WHERE driver_id = ?`,
       [driver.id]
