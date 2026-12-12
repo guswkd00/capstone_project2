@@ -20,73 +20,320 @@
     return data;
   }
 
+  function injectStyles() {
+    if (document.getElementById("driver-customer-chat-styles")) return;
+    const style = document.createElement("style");
+    style.id = "driver-customer-chat-styles";
+    style.textContent = `
+      #open-customer-chat-btn {
+        width: 100%;
+        min-height: 42px;
+        margin: 10px 0 8px;
+        padding: 0 14px;
+        border: 1.5px solid #fdba74;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #fff7ed 0%, #fff1f2 100%);
+        color: #d73818;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      #open-customer-chat-btn:hover {
+        border-color: #ee4d2d;
+        background: #fff1eb;
+        box-shadow: 0 3px 10px rgba(238, 77, 45, 0.14);
+      }
+
+      #open-customer-chat-btn[hidden] {
+        display: none;
+      }
+
+      #customer-sim-chat-dialog {
+        width: min(410px, 94vw);
+        max-height: 86dvh;
+        padding: 0;
+        border: 0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+        background: #ffffff;
+      }
+
+      #customer-sim-chat-dialog::backdrop {
+        background: rgba(15, 23, 42, 0.5);
+        backdrop-filter: blur(3px);
+      }
+
+      .dcc-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+      }
+
+      .dcc-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .dcc-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #ee4d2d;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .dcc-title-col {
+        min-width: 0;
+      }
+
+      .dcc-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dcc-subtitle {
+        margin: 2px 0 0;
+        font-size: 11px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dcc-close {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 0;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .dcc-close:hover {
+        background: rgba(255, 255, 255, 0.26);
+      }
+
+      .dcc-body {
+        padding: 14px 16px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .dcc-feed {
+        height: 260px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        background: #f8fafc;
+      }
+
+      .dcc-msg {
+        display: flex;
+        flex-direction: column;
+        max-width: 84%;
+      }
+
+      .dcc-msg.is-driver {
+        align-self: flex-end;
+        align-items: flex-end;
+      }
+
+      .dcc-msg.is-customer {
+        align-self: flex-start;
+        align-items: flex-start;
+      }
+
+      .dcc-bubble {
+        padding: 9px 12px;
+        border-radius: 14px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        word-break: break-word;
+      }
+
+      .dcc-msg.is-driver .dcc-bubble {
+        background: #ee4d2d;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 2px 6px rgba(238, 77, 45, 0.22);
+      }
+
+      .dcc-msg.is-customer .dcc-bubble {
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      }
+
+      .dcc-meta {
+        font-size: 10px;
+        color: #64748b;
+        margin-top: 3px;
+      }
+
+      .dcc-typing {
+        margin: 0;
+        font-size: 11.5px;
+        color: #64748b;
+        min-height: 16px;
+        font-style: italic;
+      }
+
+      .dcc-quick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .dcc-chip {
+        padding: 5px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .dcc-chip:hover:not(:disabled) {
+        border-color: #ee4d2d;
+        color: #d73818;
+        background: #fff5f2;
+      }
+
+      .dcc-form {
+        display: flex;
+        gap: 8px;
+      }
+
+      .dcc-input {
+        flex: 1;
+        min-height: 40px;
+        padding: 8px 13px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 999px;
+        font-size: 13px;
+        color: #0f172a;
+        background: #ffffff;
+      }
+
+      .dcc-input:focus {
+        outline: none;
+        border-color: #ee4d2d;
+        box-shadow: 0 0 0 3px rgba(238, 77, 45, 0.14);
+      }
+
+      .dcc-send {
+        min-height: 40px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 999px;
+        background: #ee4d2d;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .dcc-send:hover:not(:disabled) {
+        background: #d73818;
+      }
+
+      .dcc-send:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    `;
+    document.head.append(style);
+  }
+
   function init() {
     const activeContainer = document.querySelector(".active-sheet-content");
     const orderSelect = document.querySelector(".mobile-order-select");
     if (!activeContainer || !orderSelect) return;
 
-    // Nút mở khung chat khách hàng ngay trên thẻ đơn đang giao
-    const openBtn = el("button", "Nhắn khách hàng (Giả lập)");
+    injectStyles();
+
+    const openBtn = el("button", "💬 Chat with Customer");
     openBtn.type = "button";
     openBtn.id = "open-customer-chat-btn";
-    openBtn.style.cssText =
-      "width:100%;min-height:40px;margin:8px 0 10px;border:1px solid #f7c5ae;" +
-      "border-radius:10px;background:#fff7f3;color:#ee4d2d;font-size:12.5px;font-weight:700;";
-
     activeContainer.append(openBtn);
 
-    // Tạo hộp thoại (dialog) chat khách hàng
     const dialog = document.createElement("dialog");
     dialog.id = "customer-sim-chat-dialog";
-    dialog.style.cssText =
-      "width:min(400px,94vw);max-height:85dvh;padding:18px;border:0;border-radius:16px;" +
-      "box-shadow:0 20px 50px rgba(0,0,0,0.28);";
 
-    const header = el("div", "", "dialog-header");
-    header.style.cssText =
-      "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;";
+    const header = el("div", "", "dcc-header");
+    const headerLeft = el("div", "", "dcc-header-left");
+    const avatar = el("span", "C", "dcc-avatar");
+    const titleCol = el("div", "", "dcc-title-col");
+    const title = el("h2", "Customer Chat", "dcc-title");
+    const subInfo = el("p", "Simulated customer conversation", "dcc-subtitle");
+    titleCol.append(title, subInfo);
+    headerLeft.append(avatar, titleCol);
 
-    const title = el("h2", "Chat với khách hàng");
-    title.style.cssText = "margin:0;font-size:15px;";
-
-    const closeBtn = el("button", "Đóng");
+    const closeBtn = el("button", "✕", "dcc-close");
     closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Close chat");
     closeBtn.onclick = () => dialog.close();
-    header.append(title, closeBtn);
+    header.append(headerLeft, closeBtn);
 
-    const subInfo = el("p", "", "muted");
-    subInfo.style.cssText = "margin:0 0 10px;font-size:12px;";
-
-    const feed = el("div");
-    feed.style.cssText =
-      "height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;" +
-      "padding:10px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc;";
-
-    const typingNote = el("p", "", "muted");
-    typingNote.style.cssText = "margin:6px 0;font-size:11.5px;min-height:16px;";
-
-    const quickBox = el("div");
-    quickBox.style.cssText =
-      "display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;";
+    const body = el("div", "", "dcc-body");
+    const feed = el("div", "", "dcc-feed");
+    const typingNote = el("p", "", "dcc-typing");
+    const quickBox = el("div", "", "dcc-quick");
 
     const form = document.createElement("form");
-    form.style.cssText = "display:flex;gap:8px;";
+    form.className = "dcc-form";
 
     const input = document.createElement("input");
     input.type = "text";
-    input.placeholder = "Nhập tin nhắn gửi khách hàng...";
+    input.className = "dcc-input";
+    input.placeholder = "Type a message to customer...";
     input.maxLength = 500;
-    input.style.cssText =
-      "flex:1;min-height:40px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;";
 
-    const sendBtn = el("button", "Gửi");
+    const sendBtn = el("button", "Send", "dcc-send");
     sendBtn.type = "submit";
-    sendBtn.style.cssText =
-      "min-height:40px;padding:0 16px;border:0;border-radius:10px;background:#ee4d2d;" +
-      "color:#fff;font-size:13px;font-weight:700;";
 
     form.append(input, sendBtn);
-    dialog.append(header, subInfo, feed, typingNote, quickBox, form);
+    body.append(feed, typingNote, quickBox, form);
+    dialog.append(header, body);
     document.body.append(dialog);
 
     let currentOrderId = null;
@@ -98,21 +345,9 @@
 
     function appendBubble(msg) {
       const isDriver = msg.sender_type === "driver";
-      const wrap = el("div");
-      wrap.style.cssText = `display:flex;flex-direction:column;align-items:${
-        isDriver ? "flex-end" : "flex-start"
-      };`;
-
-      const bubble = el("div", msg.message_text);
-      bubble.style.cssText =
-        "max-width:82%;padding:8px 11px;border-radius:12px;font-size:12.5px;line-height:1.4;" +
-        (isDriver
-          ? "background:#ee4d2d;color:#fff;border-bottom-right-radius:3px;"
-          : "background:#e2e8f0;color:#0f172a;border-bottom-left-radius:3px;");
-
-      const meta = el("small", isDriver ? "Bạn (Tài xế)" : "Khách hàng (Giả lập)");
-      meta.style.cssText = "font-size:10px;color:#64748b;margin-top:2px;";
-
+      const wrap = el("div", "", `dcc-msg ${isDriver ? "is-driver" : "is-customer"}`);
+      const bubble = el("div", msg.message_text, "dcc-bubble");
+      const meta = el("small", isDriver ? "You (Driver)" : "Customer (Simulated)", "dcc-meta");
       wrap.append(bubble, meta);
       feed.append(wrap);
       feed.scrollTop = feed.scrollHeight;
@@ -124,7 +359,7 @@
 
       input.disabled = true;
       sendBtn.disabled = true;
-      typingNote.textContent = "Khách hàng đang nhập phản hồi...";
+      typingNote.textContent = "Customer is typing...";
 
       try {
         const res = await api(
@@ -140,7 +375,7 @@
 
         setTimeout(() => {
           typingNote.textContent = "";
-          appendBubble(res.customer_reply);
+          if (res.customer_reply) appendBubble(res.customer_reply);
         }, 550);
       } catch (error) {
         typingNote.textContent = error.message;
@@ -158,22 +393,22 @@
       currentOrderId = id;
       feed.replaceChildren();
       quickBox.replaceChildren();
-      typingNote.textContent = "Đang tải hội thoại...";
+      typingNote.textContent = "Loading conversation...";
       dialog.showModal();
 
       try {
         const data = await api(`/api/driver/orders/${id}/customer-chat`);
-        title.textContent = `Chat khách hàng · ${data.order_code}`;
-        subInfo.textContent = `${data.customer_name || "Khách"} — ${
-          data.delivery_address || ""
-        } (Mô phỏng tự động)`;
+        const custName = data.customer_name || "Customer";
+        avatar.textContent = custName.charAt(0).toUpperCase();
+        title.textContent = `${custName} · ${data.order_code}`;
+        subInfo.textContent = data.delivery_address || "Simulated customer chat";
         typingNote.textContent = "";
 
-        if (!data.messages.length) {
+        if (!data.messages || !data.messages.length) {
           feed.append(
             el(
               "p",
-              "Chưa có tin nhắn nào. Chọn một câu mẫu bên dưới hoặc gõ tin nhắn để gửi cho khách hàng.",
+              "No messages yet. Pick a quick reply below or type a message to contact the customer.",
               "muted"
             )
           );
@@ -185,12 +420,9 @@
         sendBtn.disabled = !data.can_send;
 
         for (const q of data.quick_replies || []) {
-          const chip = el("button", q);
+          const chip = el("button", q, "dcc-chip");
           chip.type = "button";
           chip.disabled = !data.can_send;
-          chip.style.cssText =
-            "padding:5px 9px;border:1px solid #cbd5e1;border-radius:99px;" +
-            "background:#fff;color:#334155;font-size:11px;text-align:left;";
           chip.onclick = () => sendMessage(q);
           quickBox.append(chip);
         }
