@@ -29,7 +29,7 @@
   function injectStyles() {
     if (document.getElementById("batch-dispatch-styles")) return;
     const style = document.createElement("style");
-    [invalid URL] = "batch-dispatch-styles";
+    style.id = "batch-dispatch-styles";
     style.textContent = `
       #batch-dispatch-panel {
         margin: 20px 0 24px;
@@ -421,7 +421,7 @@
     injectStyles();
 
     const section = el("section", "", "card");
-    [invalid URL] = "batch-dispatch-panel";
+    section.id = "batch-dispatch-panel";
 
     // Header
     const header = el("div", "", "bd-header");
@@ -512,7 +512,7 @@
       const q = searchInput.value.trim().toLowerCase();
       if (!q) return pendingOrders;
       return pendingOrders.filter(o => {
-        const hay = `${o.order_code || ""} ${o.customer_name || ""} ${[invalid URL]_name || ""}`.toLowerCase();
+        const hay = `${o.order_code || ""} ${o.customer_name || ""} ${o.restaurant_name || ""}`.toLowerCase();
         return hay.includes(q);
       });
     }
@@ -524,7 +524,7 @@
       selectedPill.className =
         "bd-pill" + (selectedIds.size > 0 ? " is-active" : "");
       selectAll.checked =
-        filtered.length > 0 && filtered.every(o => selectedIds.has([invalid URL]));
+        filtered.length > 0 && filtered.every(o => selectedIds.has(o.id));
     }
 
     function renderOrderList() {
@@ -546,7 +546,7 @@
       }
 
       for (const order of visible) {
-        const isSelected = selectedIds.has([invalid URL]);
+        const isSelected = selectedIds.has(order.id);
         const card = el(
           "label",
           "",
@@ -557,8 +557,8 @@
         cb.type = "checkbox";
         cb.checked = isSelected;
         cb.onchange = () => {
-          if (cb.checked) selectedIds.add([invalid URL]);
-          else selectedIds.delete([invalid URL]);
+          if (cb.checked) selectedIds.add(order.id);
+          else selectedIds.delete(order.id);
           card.classList.toggle("is-selected", cb.checked);
           updateCounters();
         };
@@ -566,7 +566,7 @@
         const body = el("div", "", "bd-order-body");
         const top = el("div", "", "bd-order-top");
         top.append(
-          el("span", order.order_code || `#${[invalid URL]}`, "bd-order-code"),
+          el("span", order.order_code || `#${order.id}`, "bd-order-code"),
           el("span", order.status || "pending", "bd-order-badge")
         );
 
@@ -575,13 +575,13 @@
           el("div", `Customer: ${order.customer_name || "Guest"}`, "bd-order-meta")
         );
 
-        if ([invalid URL]_name) {
+        if (order.restaurant_name) {
           body.append(
-            el("div", `Store: ${[invalid URL]_name}`, "bd-order-meta")
+            el("div", `Store: ${order.restaurant_name}`, "bd-order-meta")
           );
         }
 
-        const amountText = formatVnd([invalid URL]_amount);
+        const amountText = formatVnd(order.total_amount);
         if (amountText) {
           body.append(el("div", amountText, "bd-order-amount"));
         }
@@ -597,7 +597,7 @@
 
       for (const item of items) {
         const box = el("div", "", "bd-result-card");
-        const routeParts = [[invalid URL]_name, item.customer_name].filter(Boolean);
+        const routeParts = [item.restaurant_name, item.customer_name].filter(Boolean);
         box.append(
           el(
             "div",
@@ -636,7 +636,7 @@
             el("span", `ETA: ${d.eta_minutes} min`),
             el("span", `Active: ${d.active_orders}`)
           );
-          if ([invalid URL]_bundle_candidate) {
+          if (d.is_bundle_candidate) {
             metrics.append(el("span", "Bundled", "bd-bundle-tag"));
           }
 
@@ -676,9 +676,9 @@
     selectAll.onchange = () => {
       const visible = getFilteredOrders();
       if (selectAll.checked) {
-        visible.forEach(o => selectedIds.add([invalid URL]));
+        visible.forEach(o => selectedIds.add(o.id));
       } else {
-        visible.forEach(o => selectedIds.delete([invalid URL]));
+        visible.forEach(o => selectedIds.delete(o.id));
       }
       renderOrderList();
     };
@@ -761,7 +761,7 @@
           );
           const metrics = el("div", "", "bd-metrics");
           metrics.append(el("span", `DSS ${a.score}`, "bd-score"));
-          if ([invalid URL]_bundled) {
+          if (a.is_bundled) {
             metrics.append(el("span", "Bundled", "bd-bundle-tag"));
           }
           li.append(metrics);
