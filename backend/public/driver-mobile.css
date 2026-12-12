@@ -1501,94 +1501,198 @@ main.df-driver-main {
   display: block;
   margin-top: 4px;
 }
-/* === Driver Mobile UI Polish (2026-12-12) === */ 
-/* Subtle modern scrollbars on desktop & mobile sheet */
-.sf-app .sheet-body::-webkit-scrollbar,
-.sf-app .view-scroll::-webkit-scrollbar {
+/* === Driver Mobile UI Upgrade (ShopeeFood Pro Theme) === */
+
+/* 1. App frame & subtle scrollbars */
+.driver-app {
+  background: #f8fafc;
+}
+
+.sf-app .sheet-scroll::-webkit-scrollbar,
+.sf-app .secondary-screen::-webkit-scrollbar {
   width: 5px;
 }
 
-.sf-app .sheet-body::-webkit-scrollbar-track,
-.sf-app .view-scroll::-webkit-scrollbar-track {
+.sf-app .sheet-scroll::-webkit-scrollbar-track,
+.sf-app .secondary-screen::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.sf-app .sheet-body::-webkit-scrollbar-thumb,
-.sf-app .view-scroll::-webkit-scrollbar-thumb {
+.sf-app .sheet-scroll::-webkit-scrollbar-thumb,
+.sf-app .secondary-screen::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.45);
   border-radius: 999px;
 }
 
-/* Crisp header & segmented delivery tabs */
+/* 2. Sleek dark-slate top header with ShopeeFood orange accent */
 .sf-app .mobile-header {
-  background: #ffffff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+  border-top: 3px solid #ee4d2d !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
 }
 
-.sf-app .delivery-tabs {
+.sf-app .mobile-header .mobile-identity strong,
+.sf-app .mobile-header .mobile-brand strong {
+  color: #ffffff !important;
+}
+
+.sf-app .mobile-header .mobile-identity small,
+.sf-app .mobile-header #mobile-driver-code,
+.sf-app .mobile-header .gps-toggle span {
+  color: #cbd5e1 !important;
+}
+
+.sf-app .header-avatar {
+  background: linear-gradient(135deg, #ee4d2d 0%, #fb7185 100%) !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 3px 10px rgba(238, 77, 45, 0.35);
+}
+
+.sf-app .gps-toggle {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 12px !important;
+  padding: 5px 9px !important;
+}
+
+/* 3. Modern segmented delivery tabs */
+.delivery-tabs {
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
-  padding: 0 8px;
+  padding: 6px 10px 0;
+  gap: 6px;
+  height: auto !important;
 }
 
 .sf-app .delivery-tabs button {
-  transition: color 0.15s ease, background 0.15s ease;
-  border-radius: 10px 10px 0 0;
+  padding: 8px 6px 10px !important;
+  border-radius: 10px 10px 0 0 !important;
+  color: #64748b !important;
+  font-weight: 600;
+  transition: all 0.15s ease;
 }
 
-.sf-app .delivery-tabs button:hover {
-  background: #fff7f4;
+.sf-app .delivery-tabs button[aria-selected="true"] {
+  background: #fff5f2 !important;
+  color: #ee4d2d !important;
+  font-weight: 700 !important;
 }
 
-/* Floating map controls with glass shadow */
-.sf-app .map-stage .zoom-stack,
-.sf-app .map-stage #map-recenter,
-.sf-app .map-stage #map-refresh,
-.sf-app .map-stage .area-chip {
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+.delivery-tabs button[aria-selected="true"]::after {
+  height: 3px;
+  left: 16%;
+  right: 16%;
+  border-radius: 999px;
+  background: #ee4d2d;
 }
 
-/* Elevated bottom sheet & smooth handle */
-.sf-app .bottom-sheet {
-  border-radius: 22px 22px 0 0;
-  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.1);
+/* 4. Frosted glass map controls */
+.map-top-label,
+.map-zoom,
+.map-left-controls button,
+.map-right-controls button,
+.map-right-controls .gps-pill {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* 5. Elevated bottom sheet & properly centered drag handle */
+.order-sheet {
+  border-radius: 24px 24px 0 0 !important;
+  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12) !important;
   border-top: 1px solid #f1f5f9;
 }
 
 .sf-app .sheet-handle {
-  width: 42px;
-  height: 4px;
-  border-radius: 999px;
-  background: #cbd5e1;
+  width: 100% !important;
+  height: 22px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer;
 }
 
-/* Primary delivery CTA & order cards */
-.sf-app .primary-action-btn,
+.sf-app .sheet-handle span {
+  display: block !important;
+  width: 40px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: #cbd5e1 !important;
+}
+
+/* 6. Crisp order cards & gradient primary CTA */
+.order-stop {
+  border-radius: 14px !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
+  padding: 11px 12px !important;
+}
+
 .sf-app .mobile-primary-cta {
-  border-radius: 14px;
-  font-weight: 700;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #ee4d2d 0%, #d73818 100%) !important;
+  box-shadow: 0 6px 18px rgba(238, 77, 45, 0.28) !important;
+  font-weight: 700 !important;
   letter-spacing: 0.01em;
-  box-shadow: 0 6px 16px rgba(238, 77, 45, 0.24);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
 }
 
-.sf-app .primary-action-btn:hover:not(:disabled),
-.sf-app .mobile-primary-cta:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(238, 77, 45, 0.3);
+.sf-app .mobile-primary-cta:disabled {
+  background: linear-gradient(135deg, #fca5a5 0%, #f87171 100%) !important;
+  opacity: 0.65;
+  box-shadow: none !important;
 }
 
-/* Bottom navigation pill refinement */
+/* 7. Wallet, Rewards & Secondary screens */
+.wallet-balances {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #ffffff !important;
+  border-radius: 16px !important;
+  padding: 16px !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+}
+
+.wallet-balances small,
+.wallet-balances span {
+  color: #cbd5e1 !important;
+}
+
+.wallet-balances strong {
+  color: #ffffff !important;
+}
+
+.metric,
+.milestone-item,
+.reward-summary {
+  border-radius: 14px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+
+/* 8. Bottom navigation bar */
 .sf-app .bottom-nav {
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-  background: #ffffff;
-  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.05);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  background: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  gap: 4px;
 }
 
 .sf-app .bottom-nav button {
-  border-radius: 12px;
-  transition: background 0.15s ease, color 0.15s ease;
+  border-radius: 12px !important;
+  transition: all 0.15s ease;
 }
 
-
+.sf-app .bottom-nav button[aria-current="page"] {
+  background: #fff5f2 !important;
+  color: #ee4d2d !important;
+  font-weight: 700 !important;
+}
