@@ -93,11 +93,11 @@
       .dso-title-wrap {
         display: flex;
         flex-direction: column;
-        gap: 1px;
+        gap: 2px;
       }
 
       .dso-title {
-        font-size: 14.5px;
+        font-size: 15px;
         font-weight: 700;
         color: #0f172a;
         letter-spacing: -0.01em;
@@ -108,23 +108,25 @@
         color: #64748b;
       }
 
-      .dso-refresh-btn {
-        min-height: 30px;
-        padding: 4px 11px;
-        border-radius: 999px;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #334155;
+      .sf-app .dso-refresh-btn {
+        min-height: 30px !important;
+        height: 30px !important;
+        padding: 0 12px !important;
+        border-radius: 999px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
         cursor: pointer;
+        flex-shrink: 0;
         transition: all 0.15s ease;
       }
 
-      .dso-refresh-btn:hover {
-        border-color: #ee4d2d;
-        color: #ee4d2d;
-        background: #fff5f2;
+      .sf-app .dso-refresh-btn:hover {
+        border-color: #ee4d2d !important;
+        color: #ee4d2d !important;
+        background: #fff5f2 !important;
       }
 
       .dso-bundle-hint {
@@ -184,12 +186,6 @@
         padding: 13px;
         background: #ffffff;
         box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      }
-
-      .dso-card:hover {
-        border-color: #cbd5e1;
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
       }
 
       .dso-card-top {
@@ -229,7 +225,6 @@
         color: #6b21a8;
         font-size: 10px;
         font-weight: 700;
-        letter-spacing: 0.02em;
       }
 
       .dso-timer {
@@ -361,47 +356,41 @@
         gap: 8px;
       }
 
-      .dso-btn-accept {
+      .sf-app .dso-btn-accept {
         flex: 1;
-        min-height: 38px;
-        border: 0;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #059669 0%, #047857 100%);
-        color: #ffffff;
-        font-size: 12.5px;
-        font-weight: 700;
+        min-height: 38px !important;
+        border: 0 !important;
+        border-radius: 10px !important;
+        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+        color: #ffffff !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
         cursor: pointer;
         box-shadow: 0 3px 8px rgba(5, 150, 105, 0.25);
-        transition: transform 0.12s ease, opacity 0.15s ease;
       }
 
-      .dso-btn-accept:hover:not(:disabled) {
-        opacity: 0.94;
-      }
-
-      .dso-btn-accept:disabled {
+      .sf-app .dso-btn-accept:disabled {
         opacity: 0.45;
         cursor: not-allowed;
         box-shadow: none;
       }
 
-      .dso-btn-decline {
-        min-height: 38px;
-        padding: 0 14px;
-        border: 1.5px solid #cbd5e1;
-        border-radius: 10px;
-        background: #ffffff;
-        color: #475569;
-        font-size: 12.5px;
-        font-weight: 600;
+      .sf-app .dso-btn-decline {
+        min-height: 38px !important;
+        padding: 0 14px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+        color: #475569 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
         cursor: pointer;
-        transition: all 0.15s ease;
       }
 
-      .dso-btn-decline:hover:not(:disabled) {
-        border-color: #ef4444;
-        color: #dc2626;
-        background: #fef2f2;
+      .sf-app .dso-btn-decline:hover:not(:disabled) {
+        border-color: #ef4444 !important;
+        color: #dc2626 !important;
+        background: #fef2f2 !important;
       }
     `;
     document.head.append(style);
@@ -413,20 +402,17 @@
 
     injectStyles();
 
-    // Update first delivery tab label to "Suggested"
+    // Properly replace first delivery tab ("Free-Pick / Available" -> "Suggested / Top 5 Offers")
     const firstTab = document.querySelector(".delivery-tabs button");
     let badgeSpan = null;
     if (firstTab) {
-      const strong = firstTab.querySelector("strong") || firstTab.firstElementChild;
-      if (strong) {
-        strong.textContent = "Suggested";
-        badgeSpan = el("span", "", "dso-tab-badge");
-        strong.append(badgeSpan);
-      }
-      const sub = firstTab.querySelector("small, span:last-child");
-      if (sub && sub !== strong && sub !== badgeSpan) {
-        sub.textContent = "Top 5 Offers";
-      }
+      badgeSpan = el("span", "", "dso-tab-badge");
+      const subLabel = el("small", "Top 5 Offers");
+      firstTab.replaceChildren(
+        document.createTextNode("Suggested"),
+        badgeSpan,
+        subLabel
+      );
     }
 
     // Active tab bundled-route banner (shown when active orders >= 2)
@@ -581,7 +567,6 @@
         );
         topRow.append(timerTag);
 
-        // Route timeline (Pickup -> Drop-off)
         const route = el("div", "", "dso-route");
 
         const pickupStop = el("div", "", "dso-stop is-pickup");
@@ -604,7 +589,6 @@
 
         route.append(pickupStop, dropoffStop);
 
-        // Fee & Payment strip
         const metaStrip = el("div", "", "dso-meta-strip");
         metaStrip.append(
           el("span", `Fee: ${formatVnd(offer.delivery_fee)}`, "dso-fee")
@@ -618,7 +602,6 @@
           )
         );
 
-        // Action buttons
         const actions = el("div", "", "dso-actions");
         const acceptBtn = el(
           "button",
