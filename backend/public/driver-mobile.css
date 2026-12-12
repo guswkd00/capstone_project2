@@ -1839,3 +1839,45 @@ body.sf-app,
   font-weight: 700 !important;
 }
 
+/* === Fix Header Alignment & Seamless Orange Gradient === */
+.sf-app .mobile-header {
+  background: #ee4d2d !important;
+  box-shadow: none !important;
+  padding: 12px 14px 8px !important;
+  align-items: center !important;
+}
+
+.dss-hero-ext {
+  background: linear-gradient(180deg, #ee4d2d 0%, #f96332 100%) !important;
+  margin-top: -1px !important;
+  padding-top: 4px !important;
+}
+
+.sf-app .header-avatar {
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  border: 0 !important;
+  background: #ffffff !important;
+}
+
+.sf-app .header-avatar > span:first-child {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+}
+
+.sf-app .gps-toggle {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 6px 10px !important;
+}
