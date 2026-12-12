@@ -57,11 +57,11 @@ if (!window.sfManagerPresentation) {
         await Promise.all([
           loadAIAsset(
             "link",
-            "/manager-ai-chat.css?v=threads-1"
+            "/manager-ai-chat.css?v=automation-1"
           ),
           loadAIAsset(
             "script",
-            "/manager-ai-widget.js?v=threads-1"
+            "/manager-ai-widget.js?v=automation-1"
           )
         ]);
 
@@ -69,7 +69,7 @@ if (!window.sfManagerPresentation) {
 
         await loadAIAsset(
           "script",
-          "/manager-ai-chat.js?v=threads-1"
+          "/manager-ai-chat.js?v=automation-1"
         );
       } catch {
         document.getElementById("manager-ai-widget")?.remove();

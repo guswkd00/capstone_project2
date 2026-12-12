@@ -452,3 +452,24 @@ async function approveAssignment(driverId) {
     refreshDispatch.disabled = false;
   }
 }
+
+window.addEventListener("sf:dispatch-updated", async event => {
+  const detail = event.detail || {};
+  const targetOrderId = Number(
+    detail.assigned_driver?.order_id ||
+    detail.created_order?.id
+  );
+
+  await loadDispatchOrders();
+
+  if (
+    Number.isSafeInteger(targetOrderId) &&
+    targetOrderId > 0 &&
+    Array.from(orderSelect.options).some(
+      opt => Number(opt.value) === targetOrderId
+    )
+  ) {
+    orderSelect.value = String(targetOrderId);
+    await loadRecommendations();
+  }
+});

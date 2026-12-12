@@ -56,7 +56,8 @@ function enforceLocalizedScope(answer) {
     language: answer.language,
     answer: SCOPE_MESSAGES[answer.language][answer.scope],
     suggestions: [],
-    uncertainties: []
+    uncertainties: [],
+    action: { type: "none" }
   };
 }
 

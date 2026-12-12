@@ -25,7 +25,7 @@
 
           <div class="mai-header-title">
             <h2 id="mai-title">Dispatch Assistant</h2>
-            <p>AI guidance · Manager approval required</p>
+            <p>AI Automation · Auto-create &amp; Auto-dispatch</p>
           </div>
 
           <button id="mai-close" type="button"
@@ -84,6 +84,10 @@
                 <button id="mai-refresh-orders" type="button" disabled>
                   Refresh Orders
                 </button>
+                <label class="mai-auto-toggle" for="mai-auto-execute">
+                  <input id="mai-auto-execute" type="checkbox" checked>
+                  <span>Auto-execute (tự động tạo đơn &amp; gán tài xế)</span>
+                </label>
               </div>
             </details>
 
@@ -109,7 +113,7 @@
 
               <textarea id="mai-question" rows="2"
                 maxlength="1500" required
-                placeholder="Ask about dispatch, drivers or COD..."
+                placeholder="VD: Tạo đơn 2 Phở Bò giao Cầu Giấy và gán tài xế, hoặc chọn đơn để gợi ý &amp; gán tự động..."
                 aria-describedby="mai-privacy mai-status"></textarea>
 
               <div class="mai-send-row">

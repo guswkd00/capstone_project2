@@ -7,6 +7,7 @@ const {
 } = require("./manager-ai-client");
 const { loadManagerAIContext } = require("./manager-ai-context");
 const { validateAIAnswer } = require("./manager-ai-validation");
+const { executeAIAutomation } = require("./manager-ai-automation");
 const {
   loadConversation,
   saveConversationTurn
@@ -32,6 +33,9 @@ function resultData(answer, context, source) {
 
         "No order selected. Give general workflow guidance only.":
           "Chưa chọn đơn hàng. Câu trả lời chỉ hướng dẫn quy trình chung.",
+
+        "No order selected. Give general workflow guidance or create a new order when requested.":
+          "Chưa chọn đơn hàng. Bạn có thể hỏi quy trình hoặc yêu cầu tạo đơn hàng mới và gán tài xế tự động.",
 
         "This order is not open for assignment. Review only.":
           "Đơn hàng này không còn cho phép phân công tài xế. Chỉ có thể xem lại thông tin.",
@@ -75,6 +79,7 @@ function createManagerAIHandler({
   ask = askManagerAI,
   loadContext = loadManagerAIContext,
   validate = validateAIAnswer,
+  executeAutomation = executeAIAutomation,
   now = Date.now,
   loadThread = loadConversation,
   saveTurn = saveConversationTurn
@@ -127,13 +132,15 @@ function createManagerAIHandler({
       question,
       order_id = null,
       history = [],
-      conversation_id = null
+      conversation_id = null,
+      auto_execute = false
     } = req.body || {};
 
     if (
       typeof question !== "string" ||
       !question.trim() ||
       question.length > LIMITS.questionChars ||
+      typeof auto_execute !== "boolean" ||
       (order_id !== null &&
         (!Number.isSafeInteger(order_id) || order_id <= 0)) ||
       (conversation_id !== null && (
@@ -245,11 +252,64 @@ function createManagerAIHandler({
         ), { status: 409 });
       }
 
+      const validated = validate(answer, context);
+      const automation = await executeAutomation({
+        db,
+        rawAnswer: answer,
+        validated,
+        context,
+        autoExecute: auto_execute,
+        now: now()
+      });
+
       const data = resultData(
-        validate(answer, context),
+        validated,
         context,
         getAIProvider()
       );
+
+      if (automation) {
+        data.automation = automation;
+
+        if (automation.summary) {
+          const combined = `${data.answer}\n\n${automation.summary}`;
+          data.answer = combined.slice(0, 6000);
+        }
+
+        if (automation.created_order) {
+          const created = automation.created_order;
+          data.order = {
+            id: created.id,
+            order_code: created.order_code,
+            status: created.status,
+            zone_id: created.zone_id,
+            weight_kg: created.weight_kg,
+            due_at: created.due_at,
+            assigned_driver_id: automation.assigned_driver
+              ? automation.assigned_driver.driver_id
+              : null
+          };
+        }
+
+        if (automation.assigned_driver) {
+          const assigned = automation.assigned_driver;
+          data.auto_executed = true;
+          data.requires_manager_approval = false;
+
+          if (data.order) {
+            data.order = {
+              ...data.order,
+              status: "assigned",
+              assigned_driver_id: assigned.driver_id
+            };
+          }
+
+          data.suggestions = data.suggestions.map(item => ({
+            ...item,
+            currently_assigned: item.driver_id === assigned.driver_id
+          }));
+        }
+      }
 
       return res.json({
         data: await persist(data)
