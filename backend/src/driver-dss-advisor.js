@@ -45,12 +45,14 @@ router.get("/dss/hotspots", async (req, res) => {
       return res.status(403).json({ message: "A driver account is required." });
     }
 
-    const driverLat = Number.isFinite(Number(driver.latitude)) && Number(driver.latitude) !== 0
-      ? Number(driver.latitude)
-      : DEFAULT_HANOI.lat;
-    const driverLng = Number.isFinite(Number(driver.longitude)) && Number(driver.longitude) !== 0
-      ? Number(driver.longitude)
-      : DEFAULT_HANOI.lng;
+    const driverLat =
+      Number.isFinite(Number(driver.latitude)) && Number(driver.latitude) !== 0
+        ? Number(driver.latitude)
+        : DEFAULT_HANOI.lat;
+    const driverLng =
+      Number.isFinite(Number(driver.longitude)) && Number(driver.longitude) !== 0
+        ? Number(driver.longitude)
+        : DEFAULT_HANOI.lng;
 
     const [zones] = await pool.execute(`
       SELECT
@@ -113,11 +115,11 @@ router.get("/dss/hotspots", async (req, res) => {
         const distanceKm = Number(haversineKm(driverLat, driverLng, cLat, cLng).toFixed(2));
         const travelMinutes = Math.max(1, Math.round((distanceKm / AVG_SPEED_KMH) * 60));
 
-        // Multi-criteria Opportunity Score (0-100)
         const demandSupplyScore = clamp((ratio / 4) * 100, 0, 100);
         const proximityScore = clamp(100 - distanceKm * 12, 0, 100);
         const feeScore = avgFee > 0 ? clamp((avgFee / 40000) * 100, 0, 100) : 40;
-        const urgencyScore = pendingOrders > 0 ? clamp((urgentOrders / pendingOrders) * 100, 0, 100) : 0;
+        const urgencyScore =
+          pendingOrders > 0 ? clamp((urgentOrders / pendingOrders) * 100, 0, 100) : 0;
 
         const opportunityScore = Math.round(
           0.4 * demandSupplyScore +
@@ -206,7 +208,7 @@ router.get("/dss/earnings-optimizer", async (req, res) => {
        FROM orders
        WHERE driver_id = ?
          AND status = 'delivered'
-         AND DATE(COALESCE(delivered_at, updated_at, created_at)) = CURDATE()`,
+         AND DATE(COALESCE(delivered_at, created_at)) = CURDATE()`,
       [driver.id]
     );
 
@@ -255,13 +257,13 @@ router.get("/dss/earnings-optimizer", async (req, res) => {
     } else if (completedToday === 0 && activeOrders === 0) {
       pacingBadge = "START SHIFT";
       strategy =
-        `Complete ${ordersNeeded} deliveries (~${Math.round(estMinutesToBonus / 60 * 10) / 10} hrs) to reach the ${nextTier.points}-pt tier (+${Number(nextTier.bonus).toLocaleString("en-US")} VND). ` +
+        `Complete ${ordersNeeded} deliveries (~${Math.round((estMinutesToBonus / 60) * 10) / 10} hrs) to reach the ${nextTier.points}-pt tier (+${Number(nextTier.bonus).toLocaleString("en-US")} VND). ` +
         "Check Demand Hotspots and accept bundled offers to reach your target faster.";
     } else {
       pacingBadge = "ON TRACK";
       strategy =
         `${ordersNeeded} deliveries remaining (~${estMinutesToBonus} min) for the ${nextTier.points}-pt tier (+${Number(nextTier.bonus).toLocaleString("en-US")} VND). ` +
-        `Bundling 2 orders per trip can cut time-to-bonus by ~30%.`;
+        "Bundling 2 orders per trip can cut time-to-bonus by ~30%.";
     }
 
     return res.json({
