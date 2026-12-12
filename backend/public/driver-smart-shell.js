@@ -867,9 +867,12 @@
     walletOrigBtn.classList.add("dss-hidden-trigger");
     rewardsOrigBtn.classList.add("dss-hidden-trigger");
 
-    // Rename first bottom tab from "Deliveries" to "Suggested"
-    const firstLabel = deliveriesBtn.querySelector("span:last-of-type");
-    if (firstLabel) firstLabel.textContent = "Suggested";
+    // Replace first bottom tab icon & label with crisp Motorbike icon + "Suggested"
+    const motoSvg = svgIcon(
+      "M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 17h4l-2-7h-4l-1 3M13 10l2-3h3M8 10h3",
+      21
+    );
+    deliveriesBtn.replaceChildren(motoSvg, el("span", "Suggested"));
 
     function createNavTab(label, iconPath) {
       const btn = document.createElement("button");
