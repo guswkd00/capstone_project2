@@ -1,5 +1,11 @@
 function settings() {
-  const key = process.env.BREVO_API_KEY;
+  const provider = process.env.RESEND_API_KEY
+    ? "resend"
+    : "brevo";
+
+  const key = provider === "resend"
+    ? process.env.RESEND_API_KEY
+    : process.env.BREVO_API_KEY;
   const from = process.env.EMAIL_FROM;
   const base = process.env.APP_PUBLIC_URL;
 
@@ -29,6 +35,7 @@ function settings() {
     }
 
     return {
+      provider,
       key,
       from,
       origin: url.origin,
@@ -59,29 +66,55 @@ async function sendEmail(email, name, subject, text) {
     throw new Error("Email delivery is not configured.");
   }
 
-  const response = await fetch(
-    "https://api.brevo.com/v3/smtp/email",
-    {
-      method: "POST",
-      headers: {
-        "api-key": config.key,
-        "Content-Type": "application/json",
-        accept: "application/json",
-      },
-      signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({
+  const senderName = (
+    process.env.EMAIL_FROM_NAME ||
+    "ShopeeFood Delivery DSS"
+  ).replace(/[\r\n<>"]/g, "").trim();
+
+  const isResend = config.provider === "resend";
+
+  const endpoint = isResend
+    ? "https://api.resend.com/emails"
+    : "https://api.brevo.com/v3/smtp/email";
+
+  const headers = {
+    "Content-Type": "application/json",
+    accept: "application/json",
+  };
+
+  if (isResend) {
+    headers.Authorization = `Bearer ${config.key}`;
+  } else {
+    headers["api-key"] = config.key;
+  }
+
+  const payload = isResend
+    ? {
+        from: senderName
+          ? `${senderName} <${config.from}>`
+          : config.from,
+        to: [email],
+        subject,
+        text,
+      }
+    : {
         sender: {
           email: config.from,
-          name:
-            process.env.EMAIL_FROM_NAME ||
-            "ShopeeFood Delivery DSS",
+          name: senderName,
         },
         to: [{ email, name }],
         subject,
         textContent: text,
-      }),
-    }
-  );
+      };
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify(payload),
+  });
+
+  await response.arrayBuffer();
 
   if (!response.ok) {
     const error = new Error(
@@ -91,10 +124,7 @@ async function sendEmail(email, name, subject, text) {
     error.code = `MAIL_HTTP_${response.status}`;
     throw error;
   }
-
-  await response.arrayBuffer();
 }
-
 function notify(user, kind, ip) {
   if (!emailEnabled()) return;
 
@@ -185,3 +215,115 @@ module.exports = {
   notify,
   notifyWithdrawal
 };
+function deviceLabel(userAgent) {
+  if (
+    typeof userAgent !== "string" ||
+    !userAgent.trim()
+  ) {
+    return "Không xác định";
+  }
+
+  const text = userAgent.slice(0, 1000);
+
+  const os = /Android/i.test(text)
+    ? "Android"
+    : /iPhone|iPad/i.test(text)
+      ? "iOS"
+      : /Windows/i.test(text)
+        ? "Windows"
+        : /Macintosh/i.test(text)
+          ? "macOS"
+          : /Linux/i.test(text)
+            ? "Linux"
+            : "Không xác định";
+
+  const browser = /Edg\//.test(text)
+    ? "Edge"
+    : /Firefox\//.test(text)
+      ? "Firefox"
+      : /Chrome\//.test(text)
+        ? "Chrome"
+        : /Safari\//.test(text)
+          ? "Safari"
+          : "Không xác định";
+
+  return `${browser} / ${os}`;
+}
+
+async function notifyLogin(user, request = {}) {
+  const managerEmail = (
+    process.env.MANAGER_LOGIN_EMAIL || ""
+  ).trim().toLowerCase();
+
+  const validEmail = email =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+    email.length <= 150;
+
+  if (!validEmail(managerEmail)) {
+    console.warn(
+      JSON.stringify({
+        event: "login_email_config",
+        reason: "missing_or_invalid_manager_recipient",
+      })
+    );
+  }
+
+  // A normalized address receives only one email per event.
+  const recipients = new Map();
+
+    const userEmail = typeof user.email === "string"
+    ? user.email.trim().toLowerCase()
+    : "";
+
+  if (validEmail(userEmail)) {
+    recipients.set(userEmail, user.full_name);
+  }
+
+  if (validEmail(managerEmail)) {
+    recipients.set(managerEmail, "Manager");
+  }
+
+  const timestamp = new Date().toLocaleString(
+    "en-GB",
+    {
+      timeZone: "Asia/Ho_Chi_Minh",
+    }
+  );
+
+  const text =
+    "Successful sign-in — ShopeeFood Delivery DSS\n\n" +
+    `Role: ${user.role || "Không xác định"}\n` +
+    `Name: ${user.full_name || "Không xác định"}\n` +
+    `Account: ${user.email || "Không xác định"}\n` +
+    `Time: ${timestamp} (Asia/Ho_Chi_Minh)\n` +
+    `IP: ${request.ip || "Không xác định"}\n` +
+    `Device: ${deviceLabel(request.userAgent)}\n\n` +
+    "If this was unexpected, review the account's security.";
+
+  await Promise.all(
+    [...recipients].map(async ([email, name]) => {
+      try {
+        await sendEmail(
+          email,
+          name,
+          "Successful sign-in — ShopeeFood Delivery DSS",
+          text
+        );
+      } catch (error) {
+        console.error(
+          JSON.stringify({
+            event: "login_email_failed",
+            user_id: user.id,
+            code: error.code || error.name,
+            reason: emailEnabled()
+              ? "provider_error"
+              : "missing_email_config",
+          })
+        );
+      }
+    })
+  );
+}
+
+module.exports.notifyLogin = notifyLogin;
+module.exports.deviceLabel = deviceLabel;

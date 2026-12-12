@@ -149,10 +149,51 @@
     }
   }
 
-  const sessionReady = checkSession();
+   let resolvedSession = null;
+
+  const sessionReady = checkSession().then(session => {
+    resolvedSession = session;
+    return session;
+  });
+
   window.sfSessionReady = sessionReady;
 
-  window.fetch = async function(input, options = {}) {
+  function fetchWithSession(input, options, session) {
+    if (!session) {
+      return Promise.reject(
+        new Error("Please sign in.")
+      );
+    }
+
+    const method = (
+      options.method ||
+      (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+
+    const headers = new Headers(
+      options.headers ||
+      (input instanceof Request ? input.headers : undefined)
+    );
+
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+      headers.set("X-CSRF-Token", session.csrf_token);
+    }
+
+    return originalFetch(input, {
+      ...options,
+      headers,
+      credentials: "same-origin",
+    }).then(response => {
+      if (response.status === 401) {
+        resolvedSession = null;
+        window.location.replace("/login.html");
+      }
+
+      return response;
+    });
+  }
+
+  window.fetch = function(input, options = {}) {
     const requestUrl = input instanceof Request
       ? input.url
       : String(input);
@@ -170,42 +211,19 @@
       return originalFetch(input, options);
     }
 
-    const session = await sessionReady;
-
-    if (!session) {
-      throw new Error("Please sign in.");
-    }
-
-    const method = (
-      options.method ||
-      (input instanceof Request ? input.method : "GET")
-    ).toUpperCase();
-
-    const headers = new Headers(
-      options.headers ||
-      (input instanceof Request ? input.headers : undefined)
-    );
-
-    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
-      headers.set(
-        "X-CSRF-Token",
-        session.csrf_token
+    if (resolvedSession) {
+      return fetchWithSession(
+        input,
+        options,
+        resolvedSession
       );
     }
 
-    const response = await originalFetch(input, {
-      ...options,
-      headers,
-      credentials: "same-origin"
-    });
-
-    if (response.status === 401) {
-      window.location.replace("/login.html");
-    }
-
-    return response;
+    return sessionReady.then(session =>
+      fetchWithSession(input, options, session)
+    );
   };
-
+  
   async function showAuthenticatedPage() {
     const session = await sessionReady;
 

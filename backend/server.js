@@ -15,7 +15,10 @@ const {
 const ordersRouter = require("./src/orders");
 const fleetRouter = require("./src/fleet");
 const dispatchRouter = require("./src/dispatch");
+const dispatchBatchRouter = require("./src/dispatch-batch");
 const driverRouter = require("./src/driver");
+const driverOffersRouter = require("./src/driver-offers");
+const customerChatSimRouter = require("./src/customer-chat-sim");
 const reportsRouter = require("./src/reports");
 const managerAIRouter = require("./src/manager-ai");
 
@@ -59,6 +62,10 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use(
+  "/api/integrations",
+  require("./src/order-import").createImportRouter(pool)
+);
 
 function protectWrites(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
@@ -81,6 +88,8 @@ app.use(
   requireLogin,
   requireManager,
   protectWrites,
+  require("./src/manager-operations")
+    .createManagerOperationsRouter(pool),
   fleetRouter
 );
 
@@ -89,6 +98,7 @@ app.use(
   requireLogin,
   requireManager,
   protectWrites,
+  dispatchBatchRouter,
   dispatchRouter
 );
 
@@ -96,6 +106,8 @@ app.use(
   "/api/driver",
   requireLogin,
   protectWrites,
+  driverOffersRouter,
+  customerChatSimRouter,
   driverRouter
 );
 

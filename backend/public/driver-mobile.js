@@ -305,12 +305,12 @@
       }).setView(fallback, 14);
 
       L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
         {
-          maxZoom: 19,
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">' +
-            "OpenStreetMap</a>",
+            subdomains: "abc",
+         maxZoom: 20,
+         attribution:
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Tiles hosted by <a href="https://www.openstreetmap.fr/">OpenStreetMap France</a>',
         }
       )
         .on("tileerror", () => {
@@ -920,13 +920,15 @@
       button.click();
     };
 
-    function syncGPS() {
+        function syncGPS() {
       const sharing =
         $("share-gps-btn").disabled &&
         !$("stop-gps-btn").disabled;
 
-      const text = $("gps-status-text").textContent;
-      const fresh = sharing && text.includes("GPS saved:");
+      const gpsStatus = $("gps-status-text");
+      const state = gpsStatus.dataset.gpsState || "off";
+      const text = gpsStatus.textContent || "";
+      const fresh = sharing && state === "live";
 
       $("mobile-gps-toggle").setAttribute(
         "aria-pressed",
@@ -946,11 +948,16 @@
         profile?.status === "available"
       );
 
+      const labels = {
+        connecting: "GPS connecting…",
+        stale: "GPS position is stale",
+        error: "GPS needs attention",
+        off: "Location sharing is off",
+      };
+
       $("map-gps-pill").textContent = fresh
         ? "GPS Active"
-        : sharing
-          ? "GPS connecting…"
-          : "Location sharing is off";
+        : labels[state] || "Location sharing is off";
 
       $("map-gps-pill").title = text;
       $("map-gps-pill").classList.toggle("live", fresh);
@@ -960,26 +967,30 @@
         paintMap();
       }
 
- if (
-        !sharing &&
-        /denied|requires HTTPS|Session ended|Unable to enable|could not be confirmed/.test(
-          text
-        )
-      ) {
+      if (state === "error" || state === "stale") {
         $("map-notice").textContent =
           `${text.trim()} Showing stored/default location.`;
+      } else if (fresh) {
+        $("map-notice").textContent =
+          "Live GPS location. Keep sharing on while delivering.";
+      } else if (state === "connecting") {
+        $("map-notice").textContent =
+          "Waiting for a current GPS position.";
+      } else {
+        $("map-notice").textContent =
+          "Location sharing is off. Showing stored/default location.";
       }
 
       updateCTA();
     }
-
     const gpsObserver = new MutationObserver(syncGPS);
 
-    gpsObserver.observe($("gps-status-text"), {
-      childList: true,
-      subtree: true,
-    });
-
+      gpsObserver.observe($("gps-status-text"), {
+       childList: true,
+       subtree: true,
+       attributes: true,
+       attributeFilter: ["data-gps-state"],
+      });
     gpsObserver.observe($("share-gps-btn"), {
       attributes: true,
       attributeFilter: ["disabled"],

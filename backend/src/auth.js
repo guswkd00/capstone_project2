@@ -7,7 +7,9 @@ const {
   hashToken,
 } = require("./security");
 
-const { notify } = require("./mail");
+const {
+  notifyLogin,
+} = require("./mail");
 const passwordResetRouter = require("./password-reset");
 
 const router = express.Router();
@@ -245,7 +247,21 @@ router.post("/login", async (req, res) => {
       csrf_token: csrfToken,
     });
 
-    notify(user, "login", req.ip);
+Promise.resolve()
+  .then(() =>
+    notifyLogin(user, {
+      ip: req.ip,
+      userAgent: req.get("user-agent"),
+    })
+  )
+  .catch(error => {
+    console.error(
+      JSON.stringify({
+        event: "login_email_failed",
+        code: error.code || error.name,
+      })
+    );
+  });
   } catch (error) {
     console.error("Login failed:", error.code || error.name);
 
@@ -275,17 +291,36 @@ router.post(
   requireCsrf,
   async (req, res) => {
     try {
+      if (req.user.role === "driver") {
+        await pool.execute(
+          `
+            UPDATE drivers
+            SET
+              gps_sharing_enabled = 0,
+              gps_session_token = NULL,
+              gps_location_token = NULL
+            WHERE user_id = ?
+          `,
+          [req.user.id]
+        );
+      }
+
       await pool.execute(
         "DELETE FROM sessions WHERE token_hash = ?",
         [req.user.token_hash]
       );
 
-      res.clearCookie("fleet_session", { path: "/" });
-      res.json({ message: "Signed out successfully." });
+           res.clearCookie("fleet_session", {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.COOKIE_SECURE === "1",
+        path: "/",
+      });
+      return res.json({ message: "Signed out successfully." });
     } catch (error) {
-      console.error("Logout failed:", error.code);
+      console.error("Logout failed:", error.code || error.name);
 
-      res.status(500).json({
+      return res.status(500).json({
         message: "Unable to sign out.",
       });
     }
