@@ -434,7 +434,6 @@
     const titleWrap = el("div", "", "dso-title-wrap");
     titleWrap.append(
       el("strong", "Suggested Orders", "dso-title"),
-      el("span", "Matched via Top 5 DSS ranking", "dso-sub")
     );
 
     const refreshBtn = el("button", "↻ Refresh", "dso-refresh-btn");
