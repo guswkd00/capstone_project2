@@ -12,7 +12,7 @@ const {
   requireCsrf,
 } = require("./src/auth");
 
-const ordersRouter = ("./src/orders");
+const ordersRouter = require("./src/orders");
 const fleetRouter = require("./src/fleet");
 const dispatchRouter = require("./src/dispatch");
 const dispatchBatchRouter = require("./src/dispatch-batch");
