@@ -481,7 +481,7 @@
       btn.type = "button";
       const iconWrap = el("span", "", "dss-dock-icon");
       iconWrap.append(svgIcon("M18 20V10M12 20V4M6 20v-6", 15));
-      btn.append(iconWrap, el("span", "DSS"));
+      btn.append(iconWrap, el("span", "Advisor"));
       btn.onclick = () => dssDialog.open("hotspots");
       dock.append(btn);
     }
