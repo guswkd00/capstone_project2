@@ -3,6 +3,8 @@ const refreshDispatch = document.getElementById("refresh-dispatch");
 const dispatchMessage = document.getElementById("dispatch-message");
 const orderSummary = document.getElementById("order-summary");
 const candidateList = document.getElementById("candidate-list");
+const autoDispatchToggle = document.getElementById("auto-dispatch-toggle");
+const autoDispatchedOrders = new Set();
 
 let loadingDispatch = false;
 
@@ -181,6 +183,8 @@ async function loadRecommendations() {
   orderSummary.hidden = true;
   candidateList.replaceChildren();
 
+  let pendingAutoAssign = null;
+
   try {
     const tracking = await requestJson(
       `/api/dispatch/${orderSelect.value}/tracking`
@@ -287,13 +291,35 @@ async function loadRecommendations() {
         });
       }
     }
-    const eligibleCount = result.candidates.filter(
+    const eligibleDrivers = result.candidates.filter(
       candidate => candidate.eligible
-    ).length;
+    );
+    const eligibleCount = eligibleDrivers.length;
 
     dispatchMessage.textContent = eligibleCount
       ? `${eligibleCount} eligible drivers found.`
       : "No eligible drivers. Review fleet availability, capacity and service zones.";
+
+    if (
+      autoDispatchToggle?.checked &&
+      ["pending", "confirmed"].includes(result.order.status) &&
+      eligibleCount > 0 &&
+      !autoDispatchedOrders.has(Number(result.order.id))
+    ) {
+      const nearest = [...eligibleDrivers].sort((a, b) =>
+        (a.pickup_km ?? Infinity) - (b.pickup_km ?? Infinity) ||
+        (a.score ?? Infinity) - (b.score ?? Infinity) ||
+        Number(a.id) - Number(b.id)
+      )[0];
+
+      if (nearest) {
+        pendingAutoAssign = {
+          order: result.order,
+          driver: nearest,
+          recommendedId: result.recommended_driver_id
+        };
+      }
+    }
   } catch (error) {
     dispatchMessage.className = "error";
     dispatchMessage.textContent = error.message;
@@ -301,6 +327,14 @@ async function loadRecommendations() {
     loadingDispatch = false;
     orderSelect.disabled = false;
     refreshDispatch.disabled = false;
+  }
+
+  if (pendingAutoAssign) {
+    await autoAssignNearestDriver(
+      pendingAutoAssign.order,
+      pendingAutoAssign.driver,
+      pendingAutoAssign.recommendedId
+    );
   }
 }
 
@@ -452,6 +486,57 @@ async function approveAssignment(driverId) {
     refreshDispatch.disabled = false;
   }
 }
+
+async function autoAssignNearestDriver(order, driver, recommendedId) {
+  if (assigningDispatch || loadingDispatch) return;
+
+  autoDispatchedOrders.add(Number(order.id));
+  assigningDispatch = true;
+  orderSelect.disabled = true;
+  refreshDispatch.disabled = true;
+  dispatchMessage.className = "muted";
+  dispatchMessage.textContent =
+    `⚡ Đang tự động gán tài xế gần nhất: ${driver.full_name} (${formatNumber(driver.pickup_km, " km")})...`;
+
+  try {
+    const isOverride = Number(driver.id) !== Number(recommendedId);
+    const response = await fetch(`/api/dispatch/${order.id}/assign`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        driver_id: Number(driver.id),
+        reason: isOverride ? "Auto-assigned nearest eligible driver" : ""
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Auto-assignment failed.");
+    }
+
+    assigningDispatch = false;
+    await loadRecommendations();
+
+    dispatchMessage.className = "success";
+    dispatchMessage.textContent =
+      `⚡ Đã tự động gán tài xế gần nhất: ${result.data.driver_name} (${driver.driver_code} · ${formatNumber(driver.pickup_km, " km")})`;
+  } catch (error) {
+    dispatchMessage.className = "error";
+    dispatchMessage.textContent = `Auto-Dispatch failed: ${error.message}`;
+  } finally {
+    assigningDispatch = false;
+    orderSelect.disabled = false;
+    refreshDispatch.disabled = false;
+  }
+}
+
+autoDispatchToggle?.addEventListener("change", () => {
+  if (autoDispatchToggle.checked && orderSelect.value) {
+    autoDispatchedOrders.delete(Number(orderSelect.value));
+    loadRecommendations();
+  }
+});
 
 window.addEventListener("sf:dispatch-updated", async event => {
   const detail = event.detail || {};
