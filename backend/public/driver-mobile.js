@@ -304,13 +304,13 @@
         attributionControl: true,
       }).setView(fallback, 14);
 
-      L.tileLayer(
-        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
+   L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
         {
-            subdomains: "abc",
-         maxZoom: 20,
-         attribution:
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Tiles hosted by <a href="https://www.openstreetmap.fr/">OpenStreetMap France</a>',
+          subdomains: "abcd",
+          maxZoom: 20,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
         }
       )
         .on("tileerror", () => {
