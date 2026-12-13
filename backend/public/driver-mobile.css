@@ -2374,3 +2374,232 @@ body.sf-app,
   border: 1px solid #e2e8f0 !important;
   box-shadow: none !important;
 }
+
+/* === Polished Delivery Tools, Filters & Delivery Location Panel === */
+.sf-app .delivery-tools {
+  margin-top: 10px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  padding-top: 6px !important;
+}
+
+.sf-app .delivery-tools > summary {
+  min-height: 34px !important;
+  padding: 6px 2px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sf-app .delivery-tools .toolbar {
+  margin: 8px 0 10px !important;
+  padding: 12px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.sf-app .delivery-tools .toolbar-buttons {
+  margin: 0 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+
+.sf-app #df-refresh {
+  min-height: 32px !important;
+  padding: 5px 14px !important;
+  border-radius: 9px !important;
+  background: #ffffff !important;
+  color: #ee4d2d !important;
+  border: 1px solid #ffd5c8 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.sf-app #df-refresh:hover {
+  background: #fff5f2 !important;
+}
+
+.sf-app .delivery-tools .toolbar-filters {
+  display: grid !important;
+  gap: 10px !important;
+}
+
+/* Compact 3-tab payment filter */
+.sf-app .pay-filter {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  background: #eef2f6 !important;
+  border-radius: 11px !important;
+  border: none !important;
+}
+
+.sf-app .pay-filter button {
+  min-height: 32px !important;
+  padding: 6px 4px !important;
+  border-radius: 8px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #64748b !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.sf-app .pay-filter button.on {
+  background: #ffffff !important;
+  color: #ee4d2d !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Maximum delivery distance form */
+.sf-app #distance-form {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.sf-app #distance-form label {
+  width: 100% !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin: 0 !important;
+}
+
+.sf-app #max-distance {
+  width: 88px !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 9px !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-sizing: border-box !important;
+  outline: none;
+}
+
+.sf-app #max-distance:focus {
+  border-color: #ee4d2d !important;
+  box-shadow: 0 0 0 3px rgba(238, 77, 45, 0.14) !important;
+}
+
+.sf-app #distance-form button[type="submit"] {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 9px !important;
+  background: #fff5f2 !important;
+  color: #ee4d2d !important;
+  border: 1px solid #ffd5c8 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.sf-app #distance-form button[type="submit"]:hover {
+  background: #ffe8e0 !important;
+}
+
+/* Record count & empty status text */
+.sf-app #df-count,
+.sf-app #df-message {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  margin: 4px 2px 8px !important;
+  line-height: 1.4 !important;
+}
+
+.sf-app #df-message:empty,
+.sf-app #df-count:empty {
+  display: none !important;
+}
+
+.sf-app #df-deliveries {
+  margin-bottom: 10px !important;
+  font-size: 12px !important;
+  color: #64748b !important;
+}
+
+/* Delivery Location (GPS) card */
+.sf-app .gps-detail-panel {
+  margin: 10px 0 4px !important;
+  padding: 12px 14px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.sf-app .gps-detail-panel h2 {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin: 0 0 3px !important;
+}
+
+.sf-app .gps-detail-panel > p.muted {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  margin: 0 0 10px !important;
+  line-height: 1.4 !important;
+}
+
+.sf-app .gps-detail-panel .btn-row {
+  display: flex !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.sf-app #share-gps-btn {
+  flex: 1 !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #ee4d2d 0%, #f96332 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 3px 10px rgba(238, 77, 45, 0.22) !important;
+  cursor: pointer;
+}
+
+.sf-app #stop-gps-btn {
+  flex: 1 !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+.sf-app #stop-gps-btn:disabled {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
+.sf-app #gps-status-text {
+  margin: 8px 0 0 !important;
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
