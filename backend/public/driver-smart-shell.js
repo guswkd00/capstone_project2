@@ -1,16 +1,77 @@
 (() => {
   "use strict";
 
-  const BANKS = [
-    { code: "VCB", name: "Vietcombank", account: "1029384756", holder: "SHOPEEFOOD DELIVERY DSS" },
-    { code: "TCB", name: "Techcombank", account: "19038475620019", holder: "SHOPEEFOOD DELIVERY DSS" },
-    { code: "MB", name: "MB Bank", account: "0988123456789", holder: "SHOPEEFOOD DELIVERY DSS" },
-    { code: "BIDV", name: "BIDV", account: "21510002938475", holder: "SHOPEEFOOD DELIVERY DSS" },
-    { code: "ACB", name: "ACB", account: "182736459", holder: "SHOPEEFOOD DELIVERY DSS" },
-    { code: "VPB", name: "VPBank", account: "209384756", holder: "SHOPEEFOOD DELIVERY DSS" },
-  ];
+  const VNPAY_ACCOUNT = {
+    bankName: "VNPAY / VietQR (Napas 247)",
+    bin: "971015",
+    account: "0345148925",
+    staticReceiveQr:
+      "00020101021138540010A00000072701240006971015011003451489250208QRIBFTTA53037045802VN63045ABD",
+    paymentQr:
+      "hQVDUFYwMWFLTwY5OTAwMDFQC1ZOUGF5V2FsbGV0YzRXEjBERDEyM0QxNzk3MTY3MjIyRp8kHTAzNDUxNDg5MjUwMDAwMDAwMDAwMDAwMDAwMDAwYiVfIBVraGFjaCBoYW5nIDAzNDUxNDg5MjVfLQJ2aZ8IBTEuMC4wZSIBIEM5OTAxN0FEODZDQTNCQTdCRDI2RjAwREJBQTBGMzc1",
+  };
 
-  const QUICK_AMOUNTS = [100000, 200000, 500000, 1000000];
+  const QUICK_AMOUNTS = [50000, 100000, 200000, 500000];
+
+  function tlv(id, val) {
+    const str = String(val);
+    return `${id}${String(str.length).padStart(2, "0")}${str}`;
+  }
+
+  function crc16Ccitt(str) {
+    let crc = 0xffff;
+    for (let i = 0; i < str.length; i++) {
+      crc ^= str.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+
+  function buildVietQrPayload(amount, note) {
+    const cleanAmt = Math.floor(Number(amount) || 0);
+    const cleanNote = String(note || "")
+      .replace(/[^A-Za-z0-9 _-]/g, "")
+      .trim()
+      .slice(0, 50);
+
+    if (cleanAmt < 1000 && !cleanNote) {
+      return VNPAY_ACCOUNT.staticReceiveQr;
+    }
+
+    const bankAcc = tlv("00", VNPAY_ACCOUNT.bin) + tlv("01", VNPAY_ACCOUNT.account);
+    const merchantInfo = tlv(
+      "38",
+      tlv("00", "A000000727") + tlv("01", bankAcc) + tlv("02", "QRIBFTTA")
+    );
+
+    let payload =
+      tlv("00", "01") +
+      tlv("01", cleanAmt >= 1000 ? "12" : "11") +
+      merchantInfo +
+      tlv("53", "704");
+
+    if (cleanAmt >= 1000) {
+      payload += tlv("54", String(cleanAmt));
+    }
+
+    payload += tlv("58", "VN");
+
+    if (cleanNote) {
+      payload += tlv("62", tlv("08", cleanNote));
+    }
+
+    payload += "6304";
+    return payload + crc16Ccitt(payload);
+  }
+
+  function qrImageUrl(payload) {
+    return (
+      "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=M&margin=10&data=" +
+      encodeURIComponent(payload)
+    );
+  }
 
   function el(tag, text = "", className = "") {
     const node = document.createElement(tag);
@@ -225,7 +286,7 @@
 
       .dss-search-metrics {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
         margin-bottom: 8px;
       }
@@ -538,46 +599,52 @@
     dialog.id = "bank-qr-dialog";
 
     const header = el("div", "", "bqr-header");
-    header.append(el("h2", "Bank QR & Wallet Top-Up"));
+    header.append(el("h2", "Driver QR & Wallet"));
     const closeBtn = el("button", "✕", "bqr-close");
     closeBtn.type = "button";
     closeBtn.setAttribute("aria-label", "Close");
     header.append(closeBtn);
 
     const tabs = el("div", "", "bqr-tabs");
-    const transferTab = el("button", "Bank Transfer QR", "bqr-tab is-active");
-    transferTab.type = "button";
-    const scanTab = el("button", "Scan Bank QR", "bqr-tab");
+    const receiveTab = el("button", "Receive QR", "bqr-tab is-active");
+    receiveTab.type = "button";
+    const payTab = el("button", "Pay QR", "bqr-tab");
+    payTab.type = "button";
+    const scanTab = el("button", "Scan QR", "bqr-tab");
     scanTab.type = "button";
-    tabs.append(transferTab, scanTab);
+    tabs.append(receiveTab, payTab, scanTab);
 
     const body = el("div", "", "bqr-body");
 
-    // --- Panel 1: VietQR Bank Transfer ---
-    const transferPanel = el("div");
-    transferPanel.style.cssText = "display:flex;flex-direction:column;gap:11px;";
+    function getDriverName() {
+      const nameEl = document.querySelector(".mobile-identity strong");
+      const raw = (nameEl?.textContent || "").trim();
+      return raw && raw !== "Driver" ? raw : "ShopeeFood Driver";
+    }
 
-    const bankField = el("div", "", "bqr-field");
-    bankField.append(el("label", "Select Bank"));
-    const bankSelect = document.createElement("select");
-    BANKS.forEach((b, i) => {
-      bankSelect.append(new Option(`${b.name} (${b.code})`, String(i)));
-    });
-    bankField.append(bankSelect);
+    function getDriverCode() {
+      const codeEl = document.getElementById("mobile-driver-code");
+      const raw = (codeEl?.textContent || "DRIVER").trim();
+      return raw.replace(/[^A-Za-z0-9-]/g, "") || "DRIVER";
+    }
+
+    // --- Panel 1: Receive Money QR (Real VNPAY / VietQR Napas 247) ---
+    const transferPanel = el("div");
+    transferPanel.style.cssText = "display:flex;flex-direction:column;gap:10px;";
 
     const amountField = el("div", "", "bqr-field");
-    amountField.append(el("label", "Top-Up Amount (VND)"));
+    amountField.append(el("label", "Transfer / Top-Up Amount (VND — optional)"));
     const amountInput = document.createElement("input");
     amountInput.type = "number";
-    amountInput.min = "10000";
+    amountInput.min = "0";
     amountInput.step = "10000";
-    amountInput.value = "200000";
-    amountInput.placeholder = "Enter amount in VND";
+    amountInput.value = "100000";
+    amountInput.placeholder = "Leave 0 for any amount";
     amountField.append(amountInput);
 
     const chips = el("div", "", "bqr-chips");
     const chipButtons = QUICK_AMOUNTS.map(amt => {
-      const btn = el("button", `${amt / 1000}k`, "bqr-chip" + (amt === 200000 ? " is-active" : ""));
+      const btn = el("button", `${amt / 1000}k`, "bqr-chip" + (amt === 100000 ? " is-active" : ""));
       btn.type = "button";
       btn.onclick = () => {
         amountInput.value = String(amt);
@@ -589,9 +656,17 @@
     });
 
     const qrCard = el("div", "", "bqr-card");
+    const receiveBadge = el("div", "VNPAY · VietQR · Napas 247");
+    receiveBadge.style.cssText =
+      "font-size:11px;font-weight:800;color:#ee4d2d;background:#fff5f2;border:1px solid #ffd5c8;padding:3px 10px;border-radius:999px;";
+
     const qrImg = document.createElement("img");
     qrImg.className = "bqr-img";
-    qrImg.alt = "VietQR Bank Transfer Code";
+    qrImg.alt = "VNPAY VietQR Receive Money Code";
+
+    const driverTitle = el("div", "");
+    driverTitle.style.cssText =
+      "font-size:15px;font-weight:800;color:#0f172a;text-align:center;line-height:1.25;";
 
     const bankInfo = el("div", "", "bqr-bank-info");
     const accRow = el("div", "", "bqr-bank-row");
@@ -600,25 +675,52 @@
     copyAccBtn.type = "button";
     accRow.append(accText, copyAccBtn);
 
-    const holderRow = el("div", "", "bqr-bank-row");
-    const holderText = el("span");
-    holderRow.append(holderText);
-
     const noteRow = el("div", "", "bqr-bank-row");
     const noteText = el("span");
     const copyNoteBtn = el("button", "Copy", "bqr-copy");
     copyNoteBtn.type = "button";
     noteRow.append(noteText, copyNoteBtn);
 
-    bankInfo.append(accRow, holderRow, noteRow);
-    qrCard.append(qrImg, bankInfo);
+    bankInfo.append(accRow, noteRow);
+    qrCard.append(receiveBadge, qrImg, driverTitle, bankInfo);
 
-    const confirmTransferBtn = el("button", "Confirm Bank Transfer into Wallet", "bqr-primary");
+    const confirmTransferBtn = el("button", "Confirm Transfer into Wallet", "bqr-primary");
     confirmTransferBtn.type = "button";
 
-    transferPanel.append(bankField, amountField, chips, qrCard, confirmTransferBtn);
+    transferPanel.append(amountField, chips, qrCard, confirmTransferBtn);
 
-    // --- Panel 2: Scan Bank QR ---
+    // --- Panel 2: Payment QR (VNPAY Payment QR with Driver Name) ---
+    const payPanel = el("div");
+    payPanel.hidden = true;
+    payPanel.style.cssText = "display:flex;flex-direction:column;gap:10px;";
+
+    const payCard = el("div", "", "bqr-card");
+    const payBadge = el("div", "VNPAY Payment QR");
+    payBadge.style.cssText =
+      "font-size:11px;font-weight:800;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;padding:3px 10px;border-radius:999px;";
+
+    const payHint = el(
+      "p",
+      "Show this QR code to the merchant or cashier to pay for your order.",
+      "bqr-status"
+    );
+
+    const payQrImg = document.createElement("img");
+    payQrImg.className = "bqr-img";
+    payQrImg.alt = "VNPAY Payment QR Code";
+    payQrImg.src = qrImageUrl(VNPAY_ACCOUNT.paymentQr);
+
+    const payDriverName = el("div", "");
+    payDriverName.style.cssText =
+      "font-size:15px;font-weight:800;color:#0f172a;text-align:center;";
+
+    const paySub = el("div", `VNPAY Wallet · ${VNPAY_ACCOUNT.account}`);
+    paySub.style.cssText = "font-size:12px;color:#64748b;font-weight:600;";
+
+    payCard.append(payBadge, payHint, payQrImg, payDriverName, paySub);
+    payPanel.append(payCard);
+
+    // --- Panel 3: Scan Bank QR ---
     const scanPanel = el("div");
     scanPanel.hidden = true;
     scanPanel.style.cssText = "display:flex;flex-direction:column;gap:11px;";
@@ -657,7 +759,7 @@
     scanAmountInput.type = "number";
     scanAmountInput.min = "10000";
     scanAmountInput.step = "10000";
-    scanAmountInput.value = "200000";
+    scanAmountInput.value = "100000";
     scanAmountField.append(scanAmountInput);
 
     const submitScanBtn = el("button", "Submit QR Top-Up to Wallet", "bqr-primary");
@@ -667,7 +769,7 @@
     scanPanel.append(scanBox, parsedBox, scanAmountField, submitScanBtn);
 
     const statusMsg = el("p", "", "bqr-status");
-    body.append(transferPanel, scanPanel, statusMsg);
+    body.append(transferPanel, payPanel, scanPanel, statusMsg);
     dialog.append(header, tabs, body);
     document.body.append(dialog);
 
@@ -687,28 +789,21 @@
       startCamBtn.textContent = "Start Camera Scanner";
     }
 
-    function getDriverCode() {
-      const codeEl = document.getElementById("mobile-driver-code");
-      const raw = (codeEl?.textContent || "DRIVER").trim();
-      return raw.replace(/[^A-Za-z0-9-]/g, "") || "DRIVER";
-    }
-
     function updateQrPreview() {
-      const bank = BANKS[Number(bankSelect.value)] || BANKS[0];
-      const amount = Math.max(10000, Number(amountInput.value || 0));
+      const driverName = getDriverName();
+      const amount = Math.max(0, Math.floor(Number(amountInput.value || 0)));
       const transferNote = `TOPUP ${getDriverCode()}`;
+      const payload = buildVietQrPayload(amount, amount >= 1000 ? transferNote : "");
 
-      qrImg.src =
-        `https://img.vietqr.io/image/${bank.code}-${bank.account}-compact2.png` +
-        `?amount=${amount}&addInfo=${encodeURIComponent(transferNote)}` +
-        `&accountName=${encodeURIComponent(bank.holder)}`;
+      qrImg.src = qrImageUrl(payload);
+      driverTitle.textContent = driverName;
+      payDriverName.textContent = driverName;
 
-      accText.textContent = `${bank.name}: ${bank.account}`;
-      holderText.textContent = `Account Holder: ${bank.holder}`;
-      noteText.textContent = `Transfer Note: ${transferNote}`;
+      accText.textContent = `VNPAY: ${VNPAY_ACCOUNT.account}`;
+      noteText.textContent = `Note: ${transferNote}`;
 
       copyAccBtn.onclick = () => {
-        navigator.clipboard?.writeText(bank.account);
+        navigator.clipboard?.writeText(VNPAY_ACCOUNT.account);
         setStatus("Account number copied.", "ok");
       };
       copyNoteBtn.onclick = () => {
@@ -817,8 +912,10 @@
       setStatus("QR image loaded. Enter the transfer amount and submit to your wallet.", "ok");
     };
 
-    bankSelect.onchange = updateQrPreview;
-    amountInput.oninput = updateQrPreview;
+    amountInput.oninput = () => {
+      chipButtons.forEach(b => b.classList.remove("is-active"));
+      updateQrPreview();
+    };
 
     confirmTransferBtn.onclick = () =>
       submitWalletTopUp(amountInput.value, confirmTransferBtn);
@@ -826,16 +923,21 @@
       submitWalletTopUp(scanAmountInput.value, submitScanBtn);
 
     function showMode(mode) {
-      const isTransfer = mode === "transfer";
-      transferTab.classList.toggle("is-active", isTransfer);
-      scanTab.classList.toggle("is-active", !isTransfer);
+      const isTransfer = mode === "transfer" || mode === "receive";
+      const isPay = mode === "pay";
+      const isScan = mode === "scan";
+      receiveTab.classList.toggle("is-active", isTransfer);
+      payTab.classList.toggle("is-active", isPay);
+      scanTab.classList.toggle("is-active", isScan);
       transferPanel.hidden = !isTransfer;
-      scanPanel.hidden = isTransfer;
-      if (isTransfer) stopCamera();
+      payPanel.hidden = !isPay;
+      scanPanel.hidden = !isScan;
+      if (!isScan) stopCamera();
       setStatus("");
     }
 
-    transferTab.onclick = () => showMode("transfer");
+    receiveTab.onclick = () => showMode("transfer");
+    payTab.onclick = () => showMode("pay");
     scanTab.onclick = () => showMode("scan");
 
     closeBtn.onclick = () => {
