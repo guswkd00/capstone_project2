@@ -366,10 +366,12 @@
         color: #ffffff;
       }
 
-      .bqr-header h2 {
-        margin: 0;
+      #bank-qr-dialog .bqr-header h2 {
+        margin: 0 !important;
         font-size: 15.5px !important;
+        font-weight: 800 !important;
         color: #ffffff !important;
+        letter-spacing: -0.01em;
       }
 
       .sf-app .bqr-close {
@@ -616,13 +618,31 @@
 
     const body = el("div", "", "bqr-body");
 
+    let cachedDriverName = "";
+    let cachedDriverCode = "";
+
+    document.addEventListener("driver:data", event => {
+      const prof = event.detail?.profile;
+      if (prof?.full_name) cachedDriverName = String(prof.full_name).trim();
+      if (prof?.driver_code) cachedDriverCode = String(prof.driver_code).trim();
+      if (dialog.open) updateQrPreview();
+    });
+
     function getDriverName() {
-      const nameEl = document.querySelector(".mobile-identity strong");
-      const raw = (nameEl?.textContent || "").trim();
-      return raw && raw !== "Driver" ? raw : "ShopeeFood Driver";
+      if (cachedDriverName) return cachedDriverName;
+      const navName = (document.getElementById("nav-driver-name")?.textContent || "").trim();
+      if (navName && navName !== "Driver") return navName;
+      const profileName = (
+        document.querySelector("#profile-content dd:nth-of-type(2)")?.textContent || ""
+      ).trim();
+      if (profileName) return profileName;
+      return "Driver";
     }
 
     function getDriverCode() {
+      if (cachedDriverCode) {
+        return cachedDriverCode.replace(/[^A-Za-z0-9-]/g, "") || "DRIVER";
+      }
       const codeEl = document.getElementById("mobile-driver-code");
       const raw = (codeEl?.textContent || "DRIVER").trim();
       return raw.replace(/[^A-Za-z0-9-]/g, "") || "DRIVER";
@@ -658,7 +678,7 @@
     const qrCard = el("div", "", "bqr-card");
     const receiveBadge = el("div", "VNPAY · VietQR · Napas 247");
     receiveBadge.style.cssText =
-      "font-size:11px;font-weight:800;color:#ee4d2d;background:#fff5f2;border:1px solid #ffd5c8;padding:3px 10px;border-radius:999px;";
+      "display:inline-flex;align-self:center;width:fit-content;font-size:11px;font-weight:800;color:#ee4d2d;background:#fff5f2;border:1px solid #ffd5c8;padding:4px 12px;border-radius:999px;";
 
     const qrImg = document.createElement("img");
     qrImg.className = "bqr-img";
@@ -697,7 +717,7 @@
     const payCard = el("div", "", "bqr-card");
     const payBadge = el("div", "VNPAY Payment QR");
     payBadge.style.cssText =
-      "font-size:11px;font-weight:800;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;padding:3px 10px;border-radius:999px;";
+      "display:inline-flex;align-self:center;width:fit-content;font-size:11px;font-weight:800;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;padding:4px 12px;border-radius:999px;";
 
     const payHint = el(
       "p",
