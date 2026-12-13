@@ -2603,3 +2603,239 @@ body.sf-app,
   color: #64748b !important;
   font-weight: 500 !important;
 }
+
+/* === Polished Driver Wallet Dialog (Balance Card, Form & History Cards) === */
+#wallet-dialog {
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 20px !important;
+  background: #f8fafc !important;
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.24) !important;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+#wallet-dialog::-webkit-scrollbar {
+  width: 4px;
+}
+
+#wallet-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#wallet-dialog::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+/* Balance summary card */
+#wallet-dialog .qr-wrap {
+  margin: 14px 16px 12px !important;
+  padding: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+  text-align: left !important;
+}
+
+#wallet-dialog .qr-wrap > small.muted {
+  display: block;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+#wallet-dialog #modal-wallet-cash {
+  display: block !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  color: #ee4d2d !important;
+  letter-spacing: -0.02em;
+  margin: 4px 0 14px !important;
+  line-height: 1.2 !important;
+}
+
+#wallet-dialog .qr-wrap .btn-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+#wallet-dialog #btn-withdraw,
+#wallet-dialog #btn-topup {
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #f8fafc !important;
+  color: #334155 !important;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#wallet-dialog #btn-withdraw.active,
+#wallet-dialog #btn-topup.active {
+  background: linear-gradient(135deg, #ee4d2d 0%, #f96332 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(238, 77, 45, 0.24) !important;
+}
+
+#wallet-dialog #wallet-action-msg {
+  margin: 10px 0 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: #64748b !important;
+}
+
+/* Withdraw / Top-Up Request Form card */
+#wallet-dialog #wallet-request-form {
+  margin: 0 16px 14px !important;
+  padding: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+}
+
+#wallet-dialog #wallet-request-form[hidden] {
+  display: none !important;
+}
+
+#wallet-dialog label[for="wallet-amount"] {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  margin-bottom: 6px !important;
+}
+
+#wallet-dialog #wallet-amount {
+  width: 100% !important;
+  height: 42px !important;
+  box-sizing: border-box !important;
+  padding: 0 14px !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 11px !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+#wallet-dialog #wallet-amount::-webkit-outer-spin-button,
+#wallet-dialog #wallet-amount::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#wallet-dialog #wallet-amount:focus {
+  background: #ffffff !important;
+  border-color: #ee4d2d !important;
+  box-shadow: 0 0 0 3px rgba(238, 77, 45, 0.14) !important;
+}
+
+#wallet-dialog #wallet-request-description {
+  margin: 10px 0 12px !important;
+  padding: 9px 12px !important;
+  background: #fff7ed !important;
+  border: 1px solid #fed7aa !important;
+  border-radius: 10px !important;
+  color: #9a3412 !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+}
+
+#wallet-dialog #wallet-request-form label:has(#wallet-confirm) {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  margin: 0 0 14px !important;
+  font-size: 12px !important;
+  color: #334155 !important;
+  line-height: 1.4 !important;
+  cursor: pointer;
+}
+
+#wallet-dialog #wallet-confirm {
+  width: 16px !important;
+  height: 16px !important;
+  margin-top: 1px !important;
+  accent-color: #ee4d2d;
+  flex: none;
+}
+
+#wallet-dialog #wallet-request-form button[type="submit"] {
+  width: 100% !important;
+  min-height: 42px !important;
+  padding: 10px 16px !important;
+  border: none !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #ee4d2d 0%, #f96332 100%) !important;
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(238, 77, 45, 0.25) !important;
+  cursor: pointer;
+}
+
+/* Transaction history list */
+#wallet-dialog > h2 {
+  margin: 4px 16px 8px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+
+#wallet-dialog table.profile-table {
+  display: block !important;
+  width: auto !important;
+  margin: 0 16px 16px !important;
+  border: none !important;
+}
+
+#wallet-dialog #wallet-tx-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#wallet-dialog #wallet-tx-list tr {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 11px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+}
+
+#wallet-dialog #wallet-tx-list td {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  border: none !important;
+  text-align: left !important;
+  line-height: 1.4 !important;
+}
+
+#wallet-dialog #wallet-tx-list td:first-child {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+#wallet-dialog #wallet-tx-list td:last-child {
+  font-size: 12.5px !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
