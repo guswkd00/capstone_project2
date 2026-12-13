@@ -2136,3 +2136,241 @@ body.sf-app,
   font-size: 12px !important;
   color: #475569 !important;
 }
+
+/* === Balanced & Compact Bottom Sheet (Active Empty State + Order Details) === */
+.sf-app .order-sheet {
+  padding: 0 14px 12px !important;
+  border-radius: 20px 20px 0 0 !important;
+}
+
+.sf-app .sheet-handle {
+  height: 18px !important;
+  min-height: 18px !important;
+  margin-bottom: 4px !important;
+  background: #ffffff !important;
+}
+
+.sf-app .sheet-scroll {
+  padding-right: 2px !important;
+  padding-bottom: 6px !important;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.sf-app .sheet-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sf-app .sheet-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sf-app .sheet-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+/* Order selector dropdown */
+.sf-app .mobile-order-select {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 8px 12px !important;
+  margin: 0 0 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  line-height: 1.35 !important;
+}
+
+/* Empty state ("You're ready to go") */
+.sf-app .mobile-order-summary > h2 {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin: 4px 0 4px !important;
+  line-height: 1.3 !important;
+}
+
+.sf-app .mobile-order-summary > p.muted {
+  font-size: 12px !important;
+  color: #64748b !important;
+  margin: 0 0 10px !important;
+  line-height: 1.45 !important;
+}
+
+/* Order header strip & metadata */
+.sf-app .order-top-strip {
+  gap: 6px !important;
+  margin-bottom: 6px !important;
+  font-size: 11.5px !important;
+}
+
+.sf-app .delivery-tag {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 3px 9px !important;
+  border-radius: 7px !important;
+}
+
+.sf-app .delivery-fee {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+.sf-app .points-tag {
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 3px 7px !important;
+  border-radius: 7px !important;
+}
+
+.sf-app .order-meta {
+  margin: 0 0 10px !important;
+  font-size: 11.5px !important;
+  color: #64748b !important;
+}
+
+.sf-app .eta-tag {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  background: #f1f5f9 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+}
+
+/* Pickup & Drop-off stop cards (fix border overlap & tight spacing) */
+.sf-app .order-stop {
+  padding: 11px 13px !important;
+  margin-bottom: 8px !important;
+  gap: 10px !important;
+  align-items: flex-start !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+.sf-app .order-stop:last-of-type {
+  margin-bottom: 4px !important;
+}
+
+/* Remove old dashed connector that overlapped the card border */
+.sf-app .order-stop.pickup::before {
+  content: none !important;
+  display: none !important;
+}
+
+.sf-app .route-dot {
+  width: 9px !important;
+  height: 9px !important;
+  margin-top: 4px !important;
+  flex: none !important;
+}
+
+.sf-app .stop-copy {
+  min-width: 0 !important;
+  flex: 1 !important;
+}
+
+.sf-app .stop-label {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  margin-bottom: 2px !important;
+}
+
+.sf-app .stop-copy > strong {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  line-height: 1.3 !important;
+}
+
+.sf-app .stop-copy > p {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  margin: 2px 0 0 !important;
+  line-height: 1.35 !important;
+}
+
+.sf-app .stop-payment {
+  max-width: 110px !important;
+  padding-top: 2px !important;
+  text-align: right !important;
+  flex: none !important;
+}
+
+.sf-app .stop-payment small {
+  font-size: 10px !important;
+  color: #94a3b8 !important;
+  margin-bottom: 2px !important;
+}
+
+.sf-app .stop-payment b {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  white-space: nowrap;
+}
+
+.sf-app .dropoff .stop-payment b {
+  color: #059669 !important;
+}
+
+/* Suggested Stop Order section */
+.sf-app #route-panel {
+  padding: 10px 0 4px !important;
+  margin-top: 6px !important;
+  border-top: 1px solid #f1f5f9 !important;
+}
+
+.sf-app #route-panel h2 {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  margin: 0 0 8px !important;
+}
+
+.sf-app #route-panel > button {
+  width: 100% !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  background: #fff5f2 !important;
+  color: #ee4d2d !important;
+  border: 1px solid #ffd5c8 !important;
+  cursor: pointer;
+}
+
+.sf-app #route-panel .route-message,
+.sf-app #route-panel .route-note {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  margin: 6px 0 0 !important;
+  line-height: 1.4 !important;
+}
+
+/* Primary CTA button (proportional & compact) */
+.sf-app .mobile-primary-cta {
+  min-height: 42px !important;
+  padding: 10px 16px !important;
+  margin-top: 10px !important;
+  border-radius: 11px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+
+.sf-app .mobile-primary-cta:disabled {
+  min-height: 38px !important;
+  font-size: 12.5px !important;
+  background: #f1f5f9 !important;
+  color: #94a3b8 !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: none !important;
+}
