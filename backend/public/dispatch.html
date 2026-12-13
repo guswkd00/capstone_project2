@@ -33,7 +33,7 @@
   src="/manager-tracking.js?v=1"
   defer
 ></script>
-  <script src="/dispatch.js?v=automation-1" defer></script>
+  <script src="/dispatch.js?v=automation-2" defer></script>
   <script src="/delivery-tracking.js" defer></script>
 
   <style>
@@ -407,6 +407,10 @@
         <select id="dispatch-order"></select>
       </label>
       <button id="refresh-dispatch">↻ Refresh Recommendations</button>
+      <label style="display:inline-flex;flex-direction:row;align-items:center;gap:8px;min-width:auto;height:44px;padding:0 14px;border:1.5px solid #86efac;border-radius:8px;background:#ecfdf3;color:#166534;font-weight:600;cursor:pointer;">
+        <input id="auto-dispatch-toggle" type="checkbox" checked style="width:auto;margin:0;accent-color:#16a34a;">
+        <span>⚡ Auto-Dispatch (tự động gán tài xế gần nhất)</span>
+      </label>
     </div>
 
     <p id="dispatch-message" class="muted" role="status"></p>
