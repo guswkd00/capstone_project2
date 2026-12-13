@@ -3,6 +3,7 @@ const { pool } = require("./db");
 const {
   createFoodOrder,
 } = require("./order-service");
+const { assignDriverInDb } = require("./manager-ai-automation");
 
 const router = express.Router();
 
@@ -100,9 +101,25 @@ router.post("/", async (req, res) => {
       pool
     );
 
+    let autoAssigned = null;
+    try {
+      autoAssigned = await assignDriverInDb(pool, {
+        orderId: Number(data.id),
+        driverId: null,
+        reason: "Auto-assigned nearest eligible driver on order creation",
+        allowReassign: false,
+      });
+    } catch {
+      // If no eligible driver is currently available, keep the order as pending.
+    }
+
     return res.status(201).json({
-      message: "Food order created successfully.",
-      data,
+      message: autoAssigned
+        ? `Food order created and auto-assigned to ${autoAssigned.driver_name} (${autoAssigned.driver_code}, ${autoAssigned.pickup_km} km).`
+        : "Food order created successfully.",
+      data: autoAssigned
+        ? { ...data, status: "assigned", auto_assigned: autoAssigned }
+        : data,
     });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") {
