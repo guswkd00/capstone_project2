@@ -342,28 +342,28 @@
 
       /* Bank QR & Wallet Top-Up Dialog */
       #bank-qr-dialog {
-        width: min(410px, 94vw);
-        max-height: 88dvh;
+        width: min(400px, 94vw) !important;
+        max-height: 90dvh !important;
         padding: 0 !important;
         border: 0 !important;
-        border-radius: 20px !important;
-        overflow: hidden;
-        background: #ffffff;
-        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+        border-radius: 22px !important;
+        overflow: hidden !important;
+        background: #f8fafc !important;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
       }
 
       #bank-qr-dialog::backdrop {
-        background: rgba(15, 23, 42, 0.5);
-        backdrop-filter: blur(3px);
+        background: rgba(15, 23, 42, 0.52);
+        backdrop-filter: blur(4px);
       }
 
-      .bqr-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 15px 16px;
-        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%);
-        color: #ffffff;
+      #bank-qr-dialog .bqr-header {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 14px 16px !important;
+        background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%) !important;
+        color: #ffffff !important;
       }
 
       #bank-qr-dialog .bqr-header h2 {
@@ -374,184 +374,221 @@
         letter-spacing: -0.01em;
       }
 
-      .sf-app .bqr-close {
+      #bank-qr-dialog .bqr-close {
         width: 30px !important;
         height: 30px !important;
         min-height: 30px !important;
         padding: 0 !important;
         border-radius: 50% !important;
-        border: 0 !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
         background: rgba(255, 255, 255, 0.2) !important;
         color: #ffffff !important;
         font-weight: 700 !important;
         cursor: pointer;
       }
 
-      .bqr-tabs {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        background: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
-        padding: 6px;
-        gap: 6px;
+      #bank-qr-dialog .bqr-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        background: #eef2f6 !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        padding: 5px 10px !important;
+        gap: 5px !important;
       }
 
-      .sf-app .bqr-tab {
-        min-height: 36px !important;
-        border-radius: 10px !important;
+      #bank-qr-dialog .bqr-tab {
+        min-height: 34px !important;
+        padding: 6px 4px !important;
+        border-radius: 9px !important;
         border: 0 !important;
         background: transparent !important;
         color: #64748b !important;
-        font-size: 12.5px !important;
-        font-weight: 600 !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
         cursor: pointer;
       }
 
-      .sf-app .bqr-tab.is-active {
+      #bank-qr-dialog .bqr-tab.is-active {
         background: #ffffff !important;
         color: #ee4d2d !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+      }
+
+      #bank-qr-dialog .bqr-body {
+        padding: 12px 14px 14px !important;
+        max-height: calc(90dvh - 102px) !important;
+        overflow-y: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+      }
+
+      #bank-qr-dialog .bqr-body::-webkit-scrollbar {
+        width: 4px;
+      }
+
+      #bank-qr-dialog .bqr-body::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+      }
+
+      #bank-qr-dialog .bqr-field label {
+        display: block !important;
+        font-size: 11.5px !important;
         font-weight: 700 !important;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        color: #475569 !important;
+        margin-bottom: 5px !important;
       }
 
-      .bqr-body {
-        padding: 16px;
-        overflow-y: auto;
-        max-height: calc(88dvh - 110px);
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
+      #bank-qr-dialog .bqr-field input,
+      #bank-qr-dialog .bqr-field select {
+        width: 100% !important;
+        height: 38px !important;
+        box-sizing: border-box !important;
+        padding: 0 12px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        color: #0f172a !important;
+        background: #ffffff !important;
+        outline: none;
+        -moz-appearance: textfield;
       }
 
-      .bqr-field {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
+      #bank-qr-dialog .bqr-field input::-webkit-outer-spin-button,
+      #bank-qr-dialog .bqr-field input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
       }
 
-      .bqr-field label {
-        font-size: 12px;
-        font-weight: 700;
-        color: #334155;
+      #bank-qr-dialog .bqr-field input:focus {
+        border-color: #ee4d2d !important;
+        box-shadow: 0 0 0 3px rgba(238, 77, 45, 0.14) !important;
       }
 
-      .bqr-chips {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
+      #bank-qr-dialog .bqr-chips {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 6px !important;
       }
 
-      .sf-app .bqr-chip {
-        min-height: 32px !important;
-        padding: 4px 2px !important;
+      #bank-qr-dialog .bqr-chip {
+        min-height: 30px !important;
         border-radius: 8px !important;
         border: 1px solid #e2e8f0 !important;
-        background: #f8fafc !important;
+        background: #ffffff !important;
         color: #334155 !important;
-        font-size: 11px !important;
+        font-size: 11.5px !important;
         font-weight: 700 !important;
         cursor: pointer;
       }
 
-      .sf-app .bqr-chip.is-active,
-      .sf-app .bqr-chip:hover {
+      #bank-qr-dialog .bqr-chip.is-active,
+      #bank-qr-dialog .bqr-chip:hover {
         border-color: #ee4d2d !important;
         background: #fff5f2 !important;
         color: #ee4d2d !important;
       }
 
-      .bqr-card {
-        border: 1.5px solid #fed7aa;
-        border-radius: 16px;
-        padding: 14px;
-        background: linear-gradient(180deg, #fffaf7 0%, #ffffff 100%);
-        text-align: center;
+      #bank-qr-dialog .bqr-card {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 14px 12px !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        background: #ffffff !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+        text-align: center !important;
       }
 
-      .bqr-img {
-        width: 210px;
-        height: 210px;
-        object-fit: contain;
-        border-radius: 12px;
-        background: #ffffff;
-        border: 1px solid #f1f5f9;
-        margin: 0 auto 10px;
-        display: block;
+      #bank-qr-dialog .bqr-img {
+        width: 178px !important;
+        height: 178px !important;
+        object-fit: contain !important;
+        border-radius: 12px !important;
+        background: #ffffff !important;
+        border: 1px solid #f1f5f9 !important;
+        padding: 6px !important;
+        margin: 2px auto !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
       }
 
-      .bqr-bank-info {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-        text-align: left;
-        font-size: 12px;
-        color: #334155;
-        background: #ffffff;
-        border: 1px solid #f1f5f9;
-        border-radius: 12px;
-        padding: 10px 12px;
+      #bank-qr-dialog .bqr-bank-info {
+        width: 100% !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        padding: 10px 12px !important;
+        background: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 11px !important;
+        font-size: 12px !important;
+        color: #334155 !important;
+        text-align: left !important;
       }
 
-      .bqr-bank-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
+      #bank-qr-dialog .bqr-bank-row {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 8px !important;
       }
 
-      .sf-app .bqr-copy {
+      #bank-qr-dialog .bqr-copy {
         min-height: 24px !important;
-        padding: 2px 8px !important;
-        border-radius: 6px !important;
-        border: 1px solid #fed7aa !important;
+        padding: 2px 10px !important;
+        border-radius: 7px !important;
+        border: 1px solid #ffd5c8 !important;
         background: #fff5f2 !important;
         color: #ee4d2d !important;
-        font-size: 10.5px !important;
+        font-size: 11px !important;
         font-weight: 700 !important;
         cursor: pointer;
       }
 
-      .bqr-scan-box {
-        border: 1.5px dashed #fdba74;
-        border-radius: 16px;
-        padding: 14px;
-        background: #fffaf7;
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        align-items: center;
+      #bank-qr-dialog .bqr-scan-box {
+        border: 1.5px dashed #cbd5e1 !important;
+        border-radius: 14px !important;
+        padding: 14px !important;
+        background: #ffffff !important;
+        text-align: center !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
       }
 
-      .bqr-video {
+      #bank-qr-dialog .bqr-video {
         width: 100%;
-        max-height: 210px;
-        border-radius: 12px;
+        max-height: 200px;
+        border-radius: 10px;
         background: #0f172a;
         object-fit: cover;
       }
 
-      .bqr-video[hidden] {
-        display: none;
-      }
-
-      .sf-app .bqr-primary {
-        width: 100%;
-        min-height: 44px !important;
+      #bank-qr-dialog .bqr-primary {
+        width: 100% !important;
+        min-height: 40px !important;
         border: 0 !important;
-        border-radius: 12px !important;
+        border-radius: 11px !important;
         background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%) !important;
         color: #ffffff !important;
-        font-size: 13.5px !important;
+        font-size: 13px !important;
         font-weight: 700 !important;
         cursor: pointer;
-        box-shadow: 0 4px 14px rgba(238, 77, 45, 0.28);
+        box-shadow: 0 4px 12px rgba(238, 77, 45, 0.25) !important;
       }
 
-      .sf-app .bqr-secondary {
-        width: 100%;
-        min-height: 38px !important;
-        border: 1.5px solid #cbd5e1 !important;
+      #bank-qr-dialog .bqr-secondary {
+        width: 100% !important;
+        min-height: 36px !important;
+        border: 1px solid #cbd5e1 !important;
         border-radius: 10px !important;
         background: #ffffff !important;
         color: #334155 !important;
