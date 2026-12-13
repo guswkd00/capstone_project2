@@ -54,19 +54,15 @@
         12
       );
 
-            L.tileLayer(
-        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
+    L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
         {
-          subdomains: "abc",
-          maxZoom: 20,
+          maxZoom: 19,
           attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">' +
-            "OpenStreetMap</a> contributors · " +
-            'Tiles hosted by <a href="https://www.openstreetmap.fr/">' +
-            "OpenStreetMap France</a>",
+            "Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ",
         }
       ).addTo(map);
-
+      
       markers = L.layerGroup().addTo(map);
     }
 
