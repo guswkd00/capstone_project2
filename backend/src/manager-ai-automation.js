@@ -225,6 +225,34 @@ async function createOrderInDb(db, orderInput = {}, now = Date.now()) {
 
     const codAmount = paymentMethod === "cash" ? totalAmount : 0;
 
+    if (orderInput.allow_duplicate !== true) {
+      const [duplicates] = await connection.execute(
+        `SELECT id, order_code, status
+         FROM orders
+         WHERE customer_phone = ?
+           AND restaurant_id = ?
+           AND LOWER(TRIM(delivery_address)) = LOWER(TRIM(?))
+           AND total_amount = ?
+           AND status IN ('pending', 'confirmed', 'assigned', 'delivering')
+           AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)
+         LIMIT 1`,
+        [
+          customerPhone,
+          restaurant.id,
+          deliveryAddress,
+          totalAmount
+        ]
+      );
+
+      if (duplicates.length) {
+        const existing = duplicates[0];
+        throw automationError(
+          409,
+          `Đơn hàng tương tự đã tồn tại (${existing.order_code}, trạng thái: ${existing.status}). Không tạo trùng.`
+        );
+      }
+    }
+
     const [result] = await connection.execute(
       `INSERT INTO orders (
          order_code,
