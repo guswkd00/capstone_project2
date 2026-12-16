@@ -128,6 +128,13 @@ router.post("/", async (req, res) => {
       });
     }
 
+    if (error.status === 409) {
+      return res.status(409).json({
+        message: error.message,
+        duplicate_order: error.duplicate_order || null,
+      });
+    }
+
     if (error.status === 400) {
       return res.status(400).json({
         message: error.message,
