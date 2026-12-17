@@ -659,3 +659,10 @@
   margin-bottom: 4px;
   font-size: 12px;
 }
+#manager-ai-widget #mai-delete-chat {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
