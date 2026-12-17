@@ -496,7 +496,7 @@ async function autoAssignNearestDriver(order, driver, recommendedId) {
   refreshDispatch.disabled = true;
   dispatchMessage.className = "muted";
   dispatchMessage.textContent =
-    `⚡ Đang tự động gán tài xế gần nhất: ${driver.full_name} (${formatNumber(driver.pickup_km, " km")})...`;
+    `⚡ Auto-assigning nearest driver: ${driver.full_name} (${formatNumber(driver.pickup_km, " km")})...`;
 
   try {
     const isOverride = Number(driver.id) !== Number(recommendedId);
@@ -520,7 +520,7 @@ async function autoAssignNearestDriver(order, driver, recommendedId) {
 
     dispatchMessage.className = "success";
     dispatchMessage.textContent =
-      `⚡ Đã tự động gán tài xế gần nhất: ${result.data.driver_name} (${driver.driver_code} · ${formatNumber(driver.pickup_km, " km")})`;
+      `⚡ Auto-assigned nearest driver: ${result.data.driver_name} (${driver.driver_code} · ${formatNumber(driver.pickup_km, " km")})`;
   } catch (error) {
     dispatchMessage.className = "error";
     dispatchMessage.textContent = `Auto-Dispatch failed: ${error.message}`;
