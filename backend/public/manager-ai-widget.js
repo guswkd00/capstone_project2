@@ -86,7 +86,7 @@
                 </button>
                 <label class="mai-auto-toggle" for="mai-auto-execute">
                   <input id="mai-auto-execute" type="checkbox" checked>
-                  <span>Auto-execute (tự động tạo đơn &amp; gán tài xế)</span>
+                  <span>Auto-execute </span>
                 </label>
               </div>
             </details>
