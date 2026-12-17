@@ -61,12 +61,7 @@
           </aside>
 
           <div class="mai-conversation">
-            <div class="mai-thread-header">
-              <strong id="mai-thread-title">New chat</strong>
-              <button id="mai-delete-chat" type="button" disabled>
-                Delete chat
-              </button>
-            </div>
+            <strong id="mai-thread-title" hidden>New chat</strong>
 
             <details class="mai-context" open>
               <summary>Order context</summary>
@@ -77,6 +72,9 @@
                 </select>
                 <button id="mai-refresh-orders" type="button" disabled>
                   ↻ Refresh
+                </button>
+                <button id="mai-delete-chat" type="button" disabled>
+                  Delete chat
                 </button>
               </div>
 
