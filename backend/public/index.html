@@ -1075,6 +1075,84 @@
     let creatingOrder = false;
     let restaurants = [];
     let detailsRequest = 0;
+    let hasDuplicateError = false;
+    let currentTotalAmount = 0;
+    let duplicateCheckTimer = null;
+    let duplicateCheckSeq = 0;
+
+    function generateOrderCode() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `SF-${y}${m}${d}-${rand}`;
+    }
+
+    function syncCreateButton() {
+      createOrderButton.disabled =
+        creatingOrder || restaurants.length === 0 || hasDuplicateError;
+    }
+
+    async function runDuplicateCheck() {
+      const seq = ++duplicateCheckSeq;
+      const orderCodeInput = field("order_code");
+      const orderCode = orderCodeInput.value.trim();
+      const customerPhone = field("customer_phone").value.trim();
+      const restaurantId = Number(restaurantSelect.value) || null;
+      const deliveryAddress = field("delivery_address").value.trim();
+
+      if (!orderCode && !customerPhone && !deliveryAddress) {
+        if (hasDuplicateError) newOrderError.textContent = "";
+        hasDuplicateError = false;
+        orderCodeInput.style.borderColor = "";
+        syncCreateButton();
+        return;
+      }
+
+      try {
+        const result = await requestJson("/api/orders/check-duplicate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_code: orderCode,
+            customer_phone: customerPhone,
+            restaurant_id: restaurantId,
+            delivery_address: deliveryAddress,
+            total_amount: currentTotalAmount
+          })
+        });
+
+        if (seq !== duplicateCheckSeq) return;
+
+        if (result.duplicate_code) {
+          hasDuplicateError = true;
+          orderCodeInput.style.borderColor = "#dc2626";
+          const st = result.existing_code_order?.status || "active";
+          newOrderError.textContent =
+            `Order code "${orderCode}" already exists (status: ${st}). Cannot create duplicate order.`;
+        } else if (result.duplicate_content) {
+          hasDuplicateError = true;
+          orderCodeInput.style.borderColor = "";
+          const existing = result.existing_content_order;
+          newOrderError.textContent =
+            `Duplicate order detected: an active identical order (${existing?.order_code || "existing"}, status: ${existing?.status || "active"}) already exists. Cannot create duplicate order.`;
+        } else {
+          if (hasDuplicateError) newOrderError.textContent = "";
+          hasDuplicateError = false;
+          orderCodeInput.style.borderColor = "";
+        }
+
+        syncCreateButton();
+      } catch {
+        // Ignore transient network errors during live check; server still validates on submit.
+      }
+    }
+
+    function scheduleDuplicateCheck() {
+      clearTimeout(duplicateCheckTimer);
+      duplicateCheckTimer = setTimeout(runDuplicateCheck, 350);
+    }
 
     async function requestJson(url, options = {}) {
       const response = await fetch(url, options);
@@ -1579,6 +1657,7 @@ row.firstElementChild.appendChild(source);
       const rawFee = Number(field("delivery_fee").value);
       const fee = Number.isFinite(rawFee) ? rawFee : 0;
       const total = subtotal + fee;
+      currentTotalAmount = total;
 
       const cod = field("payment_method").value === "cash"
         ? total
@@ -1595,6 +1674,8 @@ row.firstElementChild.appendChild(source);
 
       document.getElementById("cod-summary").textContent =
         currency.format(cod);
+
+      scheduleDuplicateCheck();
     }
 
     function addFoodRow() {
@@ -1699,8 +1780,12 @@ row.firstElementChild.appendChild(source);
 
       newOrderForm.reset();
       newOrderError.textContent = "";
+      hasDuplicateError = false;
+      clearTimeout(duplicateCheckTimer);
+      field("order_code").style.borderColor = "";
       foodItems.replaceChildren();
 
+      field("order_code").value = generateOrderCode();
       field("latitude").value = 10.782;
       field("longitude").value = 106.708;
       field("weight_kg").value = 1;
@@ -1745,7 +1830,8 @@ row.firstElementChild.appendChild(source);
         newOrderError.textContent = error.message;
       } finally {
         restaurantSelect.disabled = false;
-        createOrderButton.disabled = restaurants.length === 0;
+        syncCreateButton();
+        scheduleDuplicateCheck();
       }
     }
 
@@ -1755,7 +1841,7 @@ row.firstElementChild.appendChild(source);
 
     newOrderForm.addEventListener("submit", async event => {
       event.preventDefault();
-      if (creatingOrder) return;
+      if (creatingOrder || hasDuplicateError) return;
 
       creatingOrder = true;
       createOrderButton.disabled = true;
@@ -1795,7 +1881,7 @@ row.firstElementChild.appendChild(source);
         newOrderError.textContent = error.message;
       } finally {
         creatingOrder = false;
-        createOrderButton.disabled = restaurants.length === 0;
+        syncCreateButton();
         createOrderButton.textContent = "Create Order";
         syncItemButtons();
       }
@@ -1831,7 +1917,13 @@ row.firstElementChild.appendChild(source);
       if (creatingOrder) event.preventDefault();
     });
 
-    restaurantSelect.addEventListener("change", showRestaurantInfo);
+    restaurantSelect.addEventListener("change", () => {
+      showRestaurantInfo();
+      scheduleDuplicateCheck();
+    });
+    field("order_code").addEventListener("input", scheduleDuplicateCheck);
+    field("customer_phone").addEventListener("input", scheduleDuplicateCheck);
+    field("delivery_address").addEventListener("input", scheduleDuplicateCheck);
     field("delivery_fee").addEventListener("input", updateTotals);
     field("payment_method").addEventListener("change", updateTotals);
     addFoodItemButton.addEventListener("click", addFoodRow);
