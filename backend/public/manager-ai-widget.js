@@ -86,7 +86,7 @@
                 </button>
                 <label class="mai-auto-toggle" for="mai-auto-execute">
                   <input id="mai-auto-execute" type="checkbox" checked>
-                  <span>Auto-execute </span>
+                  <span>Auto-execute</span>
                 </label>
               </div>
             </details>
@@ -111,13 +111,12 @@
             <form id="mai-form" class="mai-composer">
               <label for="mai-question">Your question</label>
 
-              <textarea id="mai-question" rows="2"
-                maxlength="1500" required
-                placeholder="VD: Tạo đơn 2 Phở Bò giao Cầu Giấy và gán tài xế, hoặc chọn đơn để gợi ý &amp; gán tự động..."
-                aria-describedby="mai-privacy mai-status"></textarea>
+              <div class="mai-input-row">
+                <textarea id="mai-question" rows="2"
+                  maxlength="1500" required
+                  placeholder="Ask about dispatch, create an order, or assign a driver..."
+                  aria-describedby="mai-privacy mai-status"></textarea>
 
-              <div class="mai-send-row">
-                <small>Up to 1,500 characters</small>
                 <button id="mai-send" type="submit" disabled>
                   Send
                 </button>
