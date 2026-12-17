@@ -22,6 +22,7 @@ const customerChatSimRouter = require("./src/customer-chat-sim");
 const reportsRouter = require("./src/reports");
 const managerAIRouter = require("./src/manager-ai");
 const driverDssAdvisorRouter = require("./src/driver-dss-advisor");
+const managerDriverRewardsRouter = require("./src/manager-driver-rewards");
 
 const {
   createWorkspaceRouter,
@@ -91,6 +92,7 @@ app.use(
   protectWrites,
   require("./src/manager-operations")
     .createManagerOperationsRouter(pool),
+  managerDriverRewardsRouter,
   fleetRouter
 );
 
