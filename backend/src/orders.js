@@ -152,6 +152,67 @@ router.post("/", async (req, res) => {
   }
 });
 
+// Real-time duplicate check for order_code and recent identical order content.
+router.post("/check-duplicate", async (req, res) => {
+  try {
+    const body = req.body || {};
+    const orderCode = typeof body.order_code === "string"
+      ? body.order_code.trim()
+      : "";
+    const customerPhone = typeof body.customer_phone === "string"
+      ? body.customer_phone.trim()
+      : "";
+    const deliveryAddress = typeof body.delivery_address === "string"
+      ? body.delivery_address.trim()
+      : "";
+    const restaurantId = Number(body.restaurant_id);
+    const totalAmount = Number(body.total_amount);
+
+    let existingCodeOrder = null;
+    if (orderCode) {
+      const [codeRows] = await pool.execute(
+        `SELECT id, order_code, status FROM orders WHERE order_code = ? LIMIT 1`,
+        [orderCode]
+      );
+      if (codeRows.length) existingCodeOrder = codeRows[0];
+    }
+
+    let existingContentOrder = null;
+    if (
+      customerPhone &&
+      deliveryAddress &&
+      Number.isSafeInteger(restaurantId) && restaurantId > 0 &&
+      Number.isFinite(totalAmount) && totalAmount > 0
+    ) {
+      const [contentRows] = await pool.execute(
+        `SELECT id, order_code, status
+         FROM orders
+         WHERE customer_phone = ?
+           AND restaurant_id = ?
+           AND LOWER(TRIM(delivery_address)) = LOWER(TRIM(?))
+           AND total_amount = ?
+           AND status IN ('pending', 'confirmed', 'assigned', 'delivering')
+           AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 10 MINUTE)
+         LIMIT 1`,
+        [customerPhone, restaurantId, deliveryAddress, Math.round(totalAmount)]
+      );
+      if (contentRows.length) existingContentOrder = contentRows[0];
+    }
+
+    return res.json({
+      duplicate_code: Boolean(existingCodeOrder),
+      existing_code_order: existingCodeOrder,
+      duplicate_content: Boolean(existingContentOrder),
+      existing_content_order: existingContentOrder,
+    });
+  } catch (error) {
+    console.error("Duplicate order check failed:", error.code || error.name);
+    return res.status(500).json({
+      message: "Unable to verify duplicate order.",
+    });
+  }
+});
+
 // Get food order details.
 router.get("/:id", async (req, res) => {
   const orderId = Number(req.params.id);
