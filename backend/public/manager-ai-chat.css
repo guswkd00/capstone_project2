@@ -612,3 +612,50 @@
 #manager-ai-widget .mai-quick-assign:hover:not(:disabled) {
   background: #d94325;
 }
+/* Compact top bar & single-row order selector for larger message area */
+#manager-ai-widget .mai-thread-header {
+  padding: 6px 14px;
+}
+
+#manager-ai-widget #mai-delete-chat {
+  min-height: 28px;
+  padding: 3px 10px;
+}
+
+#manager-ai-widget .mai-context {
+  padding: 6px 14px 8px;
+}
+
+#manager-ai-widget .mai-context summary {
+  font-size: 12px;
+}
+
+#manager-ai-widget .mai-order-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+#manager-ai-widget .mai-order-row select {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+#manager-ai-widget #mai-refresh-orders {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#manager-ai-widget .mai-composer {
+  padding: 8px 14px;
+}
+
+#manager-ai-widget .mai-composer label {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
