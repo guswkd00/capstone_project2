@@ -71,24 +71,18 @@
             <details class="mai-context" open>
               <summary>Order context</summary>
 
-              <label for="mai-order">Select an order</label>
-              <select id="mai-order" disabled>
-                <option value="">Loading orders...</option>
-              </select>
+              <div class="mai-order-row">
+                <select id="mai-order" aria-label="Select an order" disabled>
+                  <option value="">Loading orders...</option>
+                </select>
+                <button id="mai-refresh-orders" type="button" disabled>
+                  ↻ Refresh
+                </button>
+              </div>
 
               <p id="mai-order-info">
                 Preparing dispatch context...
               </p>
-
-              <div class="mai-tools">
-                <button id="mai-refresh-orders" type="button" disabled>
-                  Refresh Orders
-                </button>
-                <label class="mai-auto-toggle" for="mai-auto-execute">
-                  <input id="mai-auto-execute" type="checkbox" checked>
-                  <span>Auto-execute</span>
-                </label>
-              </div>
             </details>
 
             <div class="mai-history-toolbar">
